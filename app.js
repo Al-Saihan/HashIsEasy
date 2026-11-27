@@ -110,22 +110,22 @@ function initAct1Book() {
             title: "4.1 Introduction",
             body: "Arrays and linked lists store elements by index. Searching an unsorted array takes O(n) linear time because you may inspect every element. Key-Value pairs solve this by mapping a meaningful key directly to its location.",
         },
-        79: {
+        92: {
             key: "4.2 Structure of Hashtable",
             title: "4.2 Structure of Hashtable",
             body: 'A hash function converts any key (like "name") into an integer index inside a fixed-size array. Both Key and Value are stored together so different keys that land in the same slot can still be distinguished.',
         },
-        80: {
+        106: {
             key: "4.3 Collision Handle",
             title: "4.3 Collision Handle",
             body: "When two keys hash to the same index, a Collision happens. Forward Chaining attaches a linked list to each index and inserts new colliding pairs at the front (head) for fast O(1) insertion.",
         },
-        81: {
+        120: {
             key: "4.4 Hashtable Example",
             title: "4.4 Hashtable Example",
             body: "Using hash(key) = key % 5, inserting 12, 5, 17, 10, 22, and 15 demonstrates collisions at indices 2 and 0. Forward chaining links colliding items cleanly without overwriting existing data.",
         },
-        82: {
+        134: {
             key: "4.5 Cryptographic Hashing",
             title: "4.5 Cryptographic Hashing",
             body: "Cryptographic hashes like SHA-256 turn any input into a fixed-length hex fingerprint. They are deterministic, one-way (irreversible), and collision-resistant—ideal for passwords and tamper detection.",
@@ -222,13 +222,13 @@ function initAct1Book() {
         if (scanTimer) clearInterval(scanTimer);
         const targetPage = Number(targetSelect.value);
         const targetInfo = bookPages[targetPage];
-        let current = 1;
+        let current = 78;
 
         btnLinear.disabled = true;
-        openPage(current, targetInfo.key, `Page 1 of ${targetPage}...`, "slow", true);
+        openPage(current, targetInfo.key, `Page 78 of ${targetPage}...`, "slow", true);
 
         scanTimer = setInterval(() => {
-            current += 3;
+            current += 14;
             if (current >= targetPage) {
                 clearInterval(scanTimer);
                 scanTimer = null;

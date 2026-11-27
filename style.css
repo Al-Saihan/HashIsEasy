@@ -210,6 +210,11 @@ code {
     margin: 0;
 }
 
+.book-link {
+    margin-top: 20px;
+    text-decoration: none;
+}
+
 .story-act {
     margin-top: 56px;
     scroll-margin-top: 76px;
