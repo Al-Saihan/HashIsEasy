@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chapter 4 Visual Lab — Hashing &amp; Hash Tables</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <!-- Sticky Navigation Bar -->
+    <header class="top-nav">
+        <div class="nav-inner">
+            <div class="brand">
+                <span class="brand-badge">CH 4</span>
+                <span class="brand-title">Hashing &amp; Hash Tables</span>
+            </div>
+            <nav class="act-links" aria-label="Chapter Sections">
+                <a href="#act-1" class="act-pill active" data-act="act-1">1. Key-Value Book</a>
+                <a href="#act-2" class="act-pill" data-act="act-2">2. Table Anatomy</a>
+                <a href="#act-3" class="act-pill" data-act="act-3">3. Hash Machine</a>
+                <a href="#act-4" class="act-pill" data-act="act-4">4. Collision Lab</a>
+                <a href="#act-5" class="act-pill" data-act="act-5">5. Crypto Vault</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Hero Intro -->
+        <section class="hero">
+            <p class="eyebrow">Interactive Data Structures Companion</p>
+            <h1>See How Hash Tables Find Data in <span class="highlight-indigo">O(1)</span> Time</h1>
+            <p class="hero-sub">
+                Start with a simple book analogy, explore how arrays and linked lists team up, watch the Hash Machine
+                convert keys into array indices, and test real collision strategies.
+            </p>
+        </section>
+
+        <!-- =====================================================================
+         ACT 1: KEY-VALUE PAIRS (THE INTERACTIVE BOOK & ToC)
+    ====================================================================== -->
+        <section id="act-1" class="story-act">
+            <div class="act-header">
+                <span class="act-number">Act 1 · Section 4.1</span>
+                <h2>Why Key-Value Pairs? The Interactive Textbook</h2>
+                <p>
+                    In standard arrays and linked lists, we look up items by numeric position or scan through elements
+                    one by one—taking <strong>O(n)</strong> linear time. A <strong>Key-Value pair</strong> lets us jump
+                    straight to our data using a meaningful key, just like a book's <strong>Table of Contents</strong>.
+                </p>
+            </div>
+
+            <div class="card book-stage">
+                <div class="book-controls">
+                    <button id="btn-linear-scan" class="btn btn-amber">
+                        <span class="btn-icon">🔍</span> Find "4.4 Example" Page-by-Page — O(n)
+                    </button>
+                    <button id="btn-toc-jump" class="btn btn-indigo">
+                        <span class="btn-icon">⚡</span> Click Key in Table of Contents — O(1)
+                    </button>
+                    <div class="step-readout" id="book-step-readout">
+                        <span class="readout-label">Lookup Cost:</span>
+                        <span class="readout-value" id="book-steps-badge">Ready</span>
+                    </div>
+                </div>
+
+                <!-- 3D Open Book Visual -->
+                <div class="open-book">
+                    <!-- Left Page: Table of Contents -->
+                    <div class="book-page left-page">
+                        <div class="page-header">
+                            <span class="page-tag">KEY → VALUE INDEX</span>
+                            <h3>Table of Contents</h3>
+                        </div>
+                        <p class="page-hint">Click any chapter key to jump instantly:</p>
+                        <ul class="toc-list" id="toc-list">
+                            <li class="toc-item" data-page="78" data-key="4.1 Introduction">
+                                <span class="toc-key">"4.1 Introduction"</span>
+                                <span class="toc-dots"></span>
+                                <span class="toc-val">p. 78</span>
+                            </li>
+                            <li class="toc-item" data-page="79" data-key="4.2 Structure of Hashtable">
+                                <span class="toc-key">"4.2 Structure of Hashtable"</span>
+                                <span class="toc-dots"></span>
+                                <span class="toc-val">p. 79</span>
+                            </li>
+                            <li class="toc-item" data-page="80" data-key="4.3 Collision Handle">
+                                <span class="toc-key">"4.3 Collision Handle"</span>
+                                <span class="toc-dots"></span>
+                                <span class="toc-val">p. 80</span>
+                            </li>
+                            <li class="toc-item active" data-page="81" data-key="4.4 Hashtable Example">
+                                <span class="toc-key">"4.4 Hashtable Example"</span>
+                                <span class="toc-dots"></span>
+                                <span class="toc-val">p. 81</span>
+                            </li>
+                            <li class="toc-item" data-page="82" data-key="4.5 Cryptographic Hashing">
+                                <span class="toc-key">"4.5 Cryptographic Hashing"</span>
+                                <span class="toc-dots"></span>
+                                <span class="toc-val">p. 82</span>
+                            </li>
+                        </ul>
+                        <div class="kv-pill-preview" id="book-kv-preview">
+                            Key: <code>"4.4 Hashtable Example"</code> ➔ Value: <code>Page 81</code>
+                        </div>
+                    </div>
+
+                    <div class="book-spine" aria-hidden="true"></div>
+
+                    <!-- Right Page: Active Page Content -->
+                    <div class="book-page right-page" id="book-right-page">
+                        <div class="page-header">
+                            <span class="page-tag" id="right-page-chapter">CHAPTER 4</span>
+                            <span class="page-num-badge">Page <strong id="right-page-num">81</strong></span>
+                        </div>
+                        <h3 id="right-page-title">4.4 Hashtable Example</h3>
+                        <p id="right-page-body">
+                            Instead of flipping through pages 1 to 81 one at a time, the Table of Contents maps a
+                            descriptive <strong>Key</strong> directly to its exact <strong>Value</strong> (page
+                            location). Python dictionaries and JSON objects work on this exact principle!
+                        </p>
+                        <div class="code-analogy">
+                            <div class="analogy-box">
+                                <span class="analogy-label">Python Dictionary</span>
+                                <code>book["4.4 Hashtable Example"] # 81</code>
+                            </div>
+                            <div class="analogy-box">
+                                <span class="analogy-label">JSON Object</span>
+                                <code>{ "name": "Naruto Uzumaki" }</code>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+         ACT 2: ANATOMY OF A HASH TABLE (ARRAY + LINKED LISTS)
+    ====================================================================== -->
+        <section id="act-2" class="story-act">
+            <div class="act-header">
+                <span class="act-number">Act 2 · Sections 4.2 &amp; 4.3</span>
+                <h2>Inside a Hash Table: Array + Linked Lists</h2>
+                <p>
+                    Before looking at any math, examine what a Hash Table actually looks like in memory. It is a
+                    fixed-size <strong>Array</strong> where every slot points to a <strong>Linked List</strong> storing
+                    <code>[Key | Value]</code> nodes.
+                </p>
+            </div>
+
+            <div class="card anatomy-stage">
+                <!-- Interactive Spotlight Buttons -->
+                <div class="anatomy-toolbar">
+                    <div class="spotlight-group">
+                        <button class="spot-btn active" data-spot="all">Full Structure</button>
+                        <button class="spot-btn" data-spot="array">1. The Array (0..4)</button>
+                        <button class="spot-btn" data-spot="nodes">2. [Key | Value] Nodes</button>
+                        <button class="spot-btn" data-spot="chains">3. Linked List Chains</button>
+                    </div>
+                    <div class="anatomy-actions">
+                        <button id="btn-anatomy-collide" class="btn btn-amber">
+                            + Simulate Collision at Index 2: (17, "Banana")
+                        </button>
+                        <button id="btn-anatomy-reset" class="btn btn-ghost">Reset</button>
+                    </div>
+                </div>
+
+                <div class="anatomy-caption" id="anatomy-caption">
+                    <strong>Full Structure:</strong> An array of size 5 holds bucket pointers. Each node stores
+                    <em>both</em> the Key and Value so we can tell different keys apart if they share an index.
+                </div>
+
+                <!-- Visual Array + Linked List Blueprint -->
+                <div class="ht-blueprint" id="anatomy-board">
+                    <!-- Rendered dynamically by app.js -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+         ACT 3: THE MAGICAL HASH MACHINE
+    ====================================================================== -->
+        <section id="act-3" class="story-act">
+            <div class="act-header">
+                <span class="act-number">Act 3 · Section 4.2</span>
+                <h2>The Hash Machine: Turning Any Key into an Array Index</h2>
+                <p>
+                    How does the table know which array slot to use? A <strong>Hash Function</strong> acts like a
+                    deterministic machine: feed in a key, convert it into an integer, and apply
+                    <code>% table_size</code> to get a valid index between <code>0</code> and <code>4</code>.
+                </p>
+            </div>
+
+            <div class="card machine-stage">
+                <!-- Machine Controls -->
+                <div class="machine-controls">
+                    <div class="mode-switch">
+                        <button class="mode-btn active" data-keymode="string">String Key (ASCII Sum % 5)</button>
+                        <button class="mode-btn" data-keymode="int">Integer Key (Key % 5)</button>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="field">
+                            <label for="machine-key">Key</label>
+                            <input type="text" id="machine-key" value="name" maxlength="16" placeholder="e.g. name" />
+                        </div>
+                        <div class="field">
+                            <label for="machine-val">Value</label>
+                            <input type="text" id="machine-val" value="Naruto Uzumaki" maxlength="24"
+                                placeholder="e.g. Naruto Uzumaki" />
+                        </div>
+                        <button id="btn-machine-insert" class="btn btn-indigo">Hash &amp; Insert</button>
+                        <button id="btn-machine-search" class="btn btn-emerald">Search Key</button>
+                    </div>
+
+                    <!-- Quick Book Presets -->
+                    <div class="preset-bar">
+                        <span class="preset-label">Book Examples:</span>
+                        <button class="chip-btn" id="preset-naruto">1. ("name", "Naruto Uzumaki")</button>
+                        <button class="chip-btn chip-amber" id="preset-mean">2. Collide with ("mean", "Sasuke
+                            Uchiha")</button>
+                        <button class="chip-btn chip-ghost" id="btn-machine-reset">Clear Table</button>
+                    </div>
+                </div>
+
+                <!-- Visual Machine + Laser Beam + Array -->
+                <div class="machine-visual-wrapper">
+                    <div class="hash-machine-box" id="hash-machine-box">
+                        <div class="machine-top-label">MAGICAL HASH FUNCTION MACHINE</div>
+                        <div class="machine-pipeline">
+                            <div class="pipe-stage" id="pipe-input">
+                                <span class="pipe-title">1. Input Key</span>
+                                <div class="pipe-screen" id="screen-input">"name"</div>
+                            </div>
+                            <div class="pipe-arrow">➔</div>
+                            <div class="pipe-stage pipe-gears" id="pipe-math">
+                                <span class="pipe-title">2. Integer Conversion</span>
+                                <div class="pipe-screen mono-small" id="screen-math">110 + 97 + 109 + 101 = 417</div>
+                            </div>
+                            <div class="pipe-arrow">➔</div>
+                            <div class="pipe-stage" id="pipe-mod">
+                                <span class="pipe-title">3. Modulo Table Size (5)</span>
+                                <div class="pipe-screen" id="screen-mod">417 % 5 = <strong>2</strong></div>
+                            </div>
+                        </div>
+                        <div class="machine-status" id="machine-status">
+                            Click <strong>Hash &amp; Insert</strong> to send <code>"name"</code> through the machine!
+                        </div>
+                    </div>
+
+                    <!-- Target Array Slots (0..4) -->
+                    <div class="machine-array-grid" id="machine-array-grid">
+                        <!-- Rendered by app.js -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+         ACT 4: COLLISION LAB & CHAPTER 4.4 GUIDED WALKTHROUGH
+    ====================================================================== -->
+        <section id="act-4" class="story-act">
+            <div class="act-header">
+                <span class="act-number">Act 4 · Sections 4.3 &amp; 4.4</span>
+                <h2>Collision Lab &amp; Textbook Walkthrough</h2>
+                <p>
+                    When two keys map to the same index, a <strong>Collision</strong> occurs. Explore the exact 6-step
+                    fruit example from Section 4.4, or compare all three collision-handling methods from Section 4.3.
+                </p>
+            </div>
+
+            <div class="card lab-stage">
+                <!-- Sub-Tabs -->
+                <div class="lab-tabs">
+                    <button class="lab-tab active" data-labtab="walkthrough">
+                        📖 Section 4.4 Textbook Walkthrough
+                    </button>
+                    <button class="lab-tab" data-labtab="sandbox">
+                        🧪 3-Method Collision Sandbox
+                    </button>
+                </div>
+
+                <!-- TAB A: SECTION 4.4 WALKTHROUGH -->
+                <div class="lab-panel active" id="panel-walkthrough">
+                    <div class="walkthrough-bar">
+                        <div class="wt-nav">
+                            <button id="wt-prev" class="btn btn-ghost" disabled>← Prev</button>
+                            <div class="wt-step-pills" id="wt-step-pills">
+                                <!-- Steps 0..6 generated by JS -->
+                            </div>
+                            <button id="wt-next" class="btn btn-indigo">Next Step →</button>
+                            <button id="wt-play" class="btn btn-emerald">▶ Auto Play</button>
+                        </div>
+                        <div class="wt-formula-tag">Hash Function: <code>hash(key) = key % 5</code> · Method:
+                            <strong>Forward Chaining</strong></div>
+                    </div>
+
+                    <div class="wt-narration" id="wt-narration">
+                        <!-- Step explanation injected by JS -->
+                    </div>
+
+                    <div class="ht-blueprint" id="wt-board">
+                        <!-- Walkthrough table injected by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB B: 3-METHOD COLLISION SANDBOX -->
+                <div class="lab-panel" id="panel-sandbox">
+                    <div class="sandbox-controls">
+                        <div class="method-cards" id="method-selector">
+                            <button class="method-card active" data-method="chaining">
+                                <strong>Forward Chaining</strong>
+                                <span>Prepends new node to head of slot's linked list</span>
+                            </button>
+                            <button class="method-card" data-method="linear">
+                                <strong>Linear Probing</strong>
+                                <span>Steps forward +1 slot at a time until an empty slot is found</span>
+                            </button>
+                            <button class="method-card" data-method="double">
+                                <strong>Double Hashing (Two-Dial Leap)</strong>
+                                <span>Dial 1 picks start index; Dial 2 calculates custom jump stride</span>
+                            </button>
+                        </div>
+
+                        <div class="sandbox-action-row">
+                            <div class="field small-field">
+                                <label for="sb-size">Table Size</label>
+                                <select id="sb-size">
+                                    <option value="5" selected>5 Slots</option>
+                                    <option value="7">7 Slots</option>
+                                    <option value="9">9 Slots</option>
+                                </select>
+                            </div>
+                            <div class="field small-field">
+                                <label for="sb-key">Integer Key</label>
+                                <input type="number" id="sb-key" value="12" min="0" max="999" />
+                            </div>
+                            <div class="field">
+                                <label for="sb-val">Value</label>
+                                <input type="text" id="sb-val" value="Apple" maxlength="18" />
+                            </div>
+                            <button id="sb-insert" class="btn btn-indigo">Insert</button>
+                            <button id="sb-search" class="btn btn-emerald">Search</button>
+                            <button id="sb-load-book" class="btn btn-amber">Load Book Fruits</button>
+                            <button id="sb-clear" class="btn btn-ghost">Clear</button>
+                        </div>
+                    </div>
+
+                    <!-- Two-Dial / Probe Visualizer Banner -->
+                    <div class="probe-banner" id="sb-banner">
+                        Choose a collision strategy above and insert integer keys to watch how collisions resolve!
+                    </div>
+
+                    <div class="sandbox-board" id="sb-board">
+                        <!-- Rendered by app.js -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+         ACT 5: CRYPTOGRAPHIC HASHING VAULT (SECTION 4.5)
+    ====================================================================== -->
+        <section id="act-5" class="story-act">
+            <div class="act-header">
+                <span class="act-number">Act 5 · Section 4.5</span>
+                <h2>Cryptographic Hashing Vault</h2>
+                <p>
+                    Unlike Hash Table functions designed for fast array indexing, <strong>Cryptographic Hash
+                        Functions</strong> (like <code>SHA-256</code>) produce a fixed-size hexadecimal fingerprint that
+                    is <strong>Deterministic</strong>, <strong>One-Way (Irreversible)</strong>, and
+                    <strong>Collision-Resistant</strong>.
+                </p>
+            </div>
+
+            <div class="card crypto-stage">
+                <div class="crypto-grid">
+                    <!-- Left: Avalanche & One-Way Explorer -->
+                    <div class="crypto-box">
+                        <div class="crypto-box-header">
+                            <h3>1. Avalanche Effect &amp; One-Way Trapdoor</h3>
+                            <button id="btn-avalanche-demo" class="chip-btn chip-amber">Test 1-Char Change</button>
+                        </div>
+                        <p class="crypto-desc">
+                            Type any password or message below. Even a tiny change completely scrambles the 256-bit (64
+                            hex character) fingerprint—and you can never reverse the hash back into the input.
+                        </p>
+                        <div class="field">
+                            <label for="crypto-input">Secret Input Message</label>
+                            <input type="text" id="crypto-input" value="NarutoUzumaki2026"
+                                placeholder="Type anything..." />
+                        </div>
+                        <div class="hash-output-card">
+                            <div class="hash-meta">
+                                <span>SHA-256 Digest (Fixed 64 Hex Chars)</span>
+                                <span class="one-way-badge">🔒 Irreversible (One-Way)</span>
+                            </div>
+                            <div class="hex-display" id="crypto-sha256-out">Computing...</div>
+                        </div>
+                        <div class="avalanche-compare" id="avalanche-compare" hidden>
+                            <span class="avalanche-label">Previous Hash (notice how almost every digit changed):</span>
+                            <div class="hex-display hex-muted" id="crypto-prev-out"></div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Data Integrity & Tamper Verifier -->
+                    <div class="crypto-box">
+                        <div class="crypto-box-header">
+                            <h3>2. Data Integrity &amp; Tamper Verifier</h3>
+                            <span class="integrity-pill valid" id="integrity-badge">✔ VERIFIED MATCH</span>
+                        </div>
+                        <p class="crypto-desc">
+                            Edit the <strong>Received Message</strong> below to simulate tampering in transit. Comparing
+                            the hashes immediately detects even a single altered character.
+                        </p>
+                        <div class="tamper-pair">
+                            <div class="field">
+                                <label for="msg-original">Original Sent Message</label>
+                                <input type="text" id="msg-original" value="Transfer $500 to Alice" />
+                                <div class="mini-hex" id="hash-original"></div>
+                            </div>
+                            <div class="field">
+                                <label for="msg-received">Received Message (Try editing this!)</label>
+                                <input type="text" id="msg-received" value="Transfer \$500 to Alice" />
+                                <div class="mini-hex" id="hash-received"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Chapter 4 Interactive Study Guide · Built with Pure HTML, CSS &amp; JavaScript for GitHub Pages</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
