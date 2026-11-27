@@ -1,6 +1,6 @@
 /* ==========================================================================
    CHAPTER 4 VISUAL LAB — INTERACTIVE ENGINE
-   Pure Vanilla JS · Zero Dependencies · GitHub Pages Ready
+   Pure Vanilla JS · Zero Dependencies · Deliberate Step-by-Step Pacing
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -36,7 +36,7 @@ function renderChainedBoard(container, buckets, highlightInfo = {}) {
         chain.forEach((entry, nodePos) => {
             const arrow = document.createElement("span");
             arrow.className = "chain-arrow";
-            arrow.textContent = "──▶";
+            arrow.textContent = "-->";
             row.appendChild(arrow);
 
             const node = document.createElement("div");
@@ -62,7 +62,7 @@ function renderChainedBoard(container, buckets, highlightInfo = {}) {
 
         const endArrow = document.createElement("span");
         endArrow.className = "chain-arrow";
-        endArrow.textContent = "──▶";
+        endArrow.textContent = "-->";
         row.appendChild(endArrow);
 
         const nullPill = document.createElement("span");
@@ -102,37 +102,44 @@ function initNavScrollSpy() {
 }
 
 /* --------------------------------------------------------------------------
-   ACT 1: INTERACTIVE BOOK & TABLE OF CONTENTS
+   ACT 1: LIGHT OPEN BOOK + SELECTABLE CHAPTER + LINEAR VS HASH LOOKUP
    -------------------------------------------------------------------------- */
 function initAct1Book() {
     const bookPages = {
         78: {
+            key: "4.1 Introduction",
             title: "4.1 Introduction",
             body: "Arrays and linked lists store elements by index. Searching an unsorted array takes O(n) linear time because you may inspect every element. Key-Value pairs solve this by mapping a meaningful key directly to its location.",
         },
         79: {
+            key: "4.2 Structure of Hashtable",
             title: "4.2 Structure of Hashtable",
             body: 'A hash function converts any key (like "name") into an integer index inside a fixed-size array. Both Key and Value are stored together so different keys that land in the same slot can still be distinguished.',
         },
         80: {
+            key: "4.3 Collision Handle",
             title: "4.3 Collision Handle",
             body: "When two keys hash to the same index, a Collision happens. Forward Chaining attaches a linked list to each index and inserts new colliding pairs at the front (head) for fast O(1) insertion.",
         },
         81: {
+            key: "4.4 Hashtable Example",
             title: "4.4 Hashtable Example",
             body: "Using hash(key) = key % 5, inserting 12, 5, 17, 10, 22, and 15 demonstrates collisions at indices 2 and 0. Forward chaining links colliding items cleanly without overwriting existing data.",
         },
         82: {
+            key: "4.5 Cryptographic Hashing",
             title: "4.5 Cryptographic Hashing",
             body: "Cryptographic hashes like SHA-256 turn any input into a fixed-length hex fingerprint. They are deterministic, one-way (irreversible), and collision-resistant—ideal for passwords and tamper detection.",
         },
     };
 
     const tocItems = document.querySelectorAll(".toc-item");
+    const targetSelect = document.getElementById("book-target-select");
     const rightPage = document.getElementById("book-right-page");
     const pageNumEl = document.getElementById("right-page-num");
     const pageTitleEl = document.getElementById("right-page-title");
     const pageBodyEl = document.getElementById("right-page-body");
+    const pySnippetEl = document.getElementById("book-py-snippet");
     const kvPreviewEl = document.getElementById("book-kv-preview");
     const stepsBadge = document.getElementById("book-steps-badge");
     const btnLinear = document.getElementById("btn-linear-scan");
@@ -140,26 +147,30 @@ function initAct1Book() {
 
     let scanTimer = null;
 
-    function openPage(pageNum, keyLabel, stepText, modeClass) {
+    function openPage(pageNum, targetKey, stepText, modeClass, animateFlip = true) {
         const info = bookPages[pageNum] || {
             title: `Scanning Page ${pageNum}...`,
-            body: "Flipping page by page without an index—checking if this page contains '4.4 Hashtable Example'...",
+            body: `Checking Page ${pageNum} against target "${targetKey}"... Not a match yet, turning to next page.`,
         };
 
         pageNumEl.textContent = pageNum;
         pageTitleEl.textContent = info.title;
         pageBodyEl.textContent = info.body;
 
-        rightPage.classList.remove("page-flipping");
-        void rightPage.offsetWidth;
-        rightPage.classList.add("page-flipping");
+        if (animateFlip) {
+            rightPage.classList.remove("page-flipping");
+            void rightPage.offsetWidth;
+            rightPage.classList.add("page-flipping");
+        }
 
         tocItems.forEach((item) => {
             item.classList.toggle("active", Number(item.dataset.page) === pageNum);
         });
 
-        if (keyLabel) {
-            kvPreviewEl.innerHTML = `Key: <code>"${escapeHtml(keyLabel)}"</code> ➔ Value: <code>Page ${pageNum}</code>`;
+        if (bookPages[pageNum]) {
+            const k = bookPages[pageNum].key;
+            kvPreviewEl.innerHTML = `Key: <code>"${escapeHtml(k)}"</code> &rarr; Value: <code>Page ${pageNum}</code>`;
+            pySnippetEl.textContent = `book["${k}"] # ${pageNum}`;
         }
 
         if (stepText) {
@@ -168,66 +179,125 @@ function initAct1Book() {
         }
     }
 
+    // Clicking a ToC row selects it in the dropdown and jumps in O(1)
     tocItems.forEach((item) => {
         item.addEventListener("click", () => {
-            if (scanTimer) clearInterval(scanTimer);
-            const page = Number(item.dataset.page);
-            const key = item.dataset.key;
-            openPage(page, key, "1 Step — O(1) Constant", "fast");
-        });
-    });
-
-    btnTocJump.addEventListener("click", () => {
-        if (scanTimer) clearInterval(scanTimer);
-        openPage(81, "4.4 Hashtable Example", "1 Step — O(1) Constant", "fast");
-    });
-
-    btnLinear.addEventListener("click", () => {
-        if (scanTimer) clearInterval(scanTimer);
-        let current = 1;
-        btnLinear.disabled = true;
-
-        scanTimer = setInterval(() => {
-            current += 4;
-            if (current >= 81) {
+            if (scanTimer) {
                 clearInterval(scanTimer);
                 scanTimer = null;
                 btnLinear.disabled = false;
-                openPage(81, "4.4 Hashtable Example", "81 Steps — O(n) Linear Scan", "slow");
-            } else {
-                openPage(current, null, `Scanning... ${current} pages checked`, "slow");
             }
-        }, 55);
+            const page = Number(item.dataset.page);
+            targetSelect.value = String(page);
+            openPage(page, item.dataset.key, "1 Step -- O(1) Constant", "fast", true);
+        });
+    });
+
+    // Changing dropdown updates preview and resets readout
+    targetSelect.addEventListener("change", () => {
+        if (scanTimer) {
+            clearInterval(scanTimer);
+            scanTimer = null;
+            btnLinear.disabled = false;
+        }
+        const page = Number(targetSelect.value);
+        const info = bookPages[page];
+        tocItems.forEach((item) => {
+            item.classList.toggle("active", Number(item.dataset.page) === page);
+        });
+        kvPreviewEl.innerHTML = `Target Key: <code>"${escapeHtml(info.key)}"</code> &rarr; Value: <code>Page ${page}</code>`;
+        stepsBadge.textContent = "Ready to search";
+        stepsBadge.className = "readout-value";
+    });
+
+    // Hash Table / ToC O(1) Lookup button
+    btnTocJump.addEventListener("click", () => {
+        if (scanTimer) {
+            clearInterval(scanTimer);
+            scanTimer = null;
+            btnLinear.disabled = false;
+        }
+        const targetPage = Number(targetSelect.value);
+        const info = bookPages[targetPage];
+        openPage(targetPage, info.key, "1 Step -- O(1) Constant", "fast", true);
+    });
+
+    // Linear Search O(n) Page-by-Page Scan (slowed down for easy tracking)
+    btnLinear.addEventListener("click", () => {
+        if (scanTimer) clearInterval(scanTimer);
+        const targetPage = Number(targetSelect.value);
+        const targetInfo = bookPages[targetPage];
+        let current = 1;
+        let steps = 0;
+
+        btnLinear.disabled = true;
+        openPage(current, targetInfo.key, `Page 1 of ${targetPage}...`, "slow", true);
+
+        scanTimer = setInterval(() => {
+            steps += 1;
+            // Step by 3 pages per tick so all ~80 pages take ~3.8 seconds — slow enough to watch clearly
+            current += 3;
+            if (current >= targetPage) {
+                clearInterval(scanTimer);
+                scanTimer = null;
+                btnLinear.disabled = false;
+                openPage(targetPage, targetInfo.key, `${targetPage} Pages Checked -- O(n) Linear Scan`, "slow", true);
+            } else {
+                openPage(current, targetInfo.key, `Scanning Page ${current} / ${targetPage}...`, "slow", false);
+            }
+        }, 145);
     });
 }
 
 /* --------------------------------------------------------------------------
-   ACT 2: ANATOMY OF A HASH TABLE (ARRAY + LINKED LISTS)
+   ACT 2: ANATOMY BLUEPRINT — STUDENT SELF-MADE COLLISION BUILDER
    -------------------------------------------------------------------------- */
 function initAct2Anatomy() {
     const board = document.getElementById("anatomy-board");
     const caption = document.getElementById("anatomy-caption");
     const spotBtns = document.querySelectorAll(".spot-btn");
-    const btnCollide = document.getElementById("btn-anatomy-collide");
+    const keyInput = document.getElementById("anat-key");
+    const valInput = document.getElementById("anat-val");
+    const slotSelect = document.getElementById("anat-slot");
+    const btnInsert = document.getElementById("btn-anatomy-insert");
     const btnReset = document.getElementById("btn-anatomy-reset");
 
     const spotNotes = {
-        all: "<strong>Full Structure:</strong> An array of size 5 holds bucket pointers. Each node stores <em>both</em> the Key and Value so we can tell different keys apart if they share an index.",
-        array: "<strong>1. The Array (Indices 0–4):</strong> Contiguous memory slots allow instant O(1) jumps once we know the slot index.",
-        nodes: "<strong>2. [Key | Value] Nodes:</strong> Storing the key alongside the value is essential—if two keys land in Index 2, we inspect each node's key to find the right match.",
-        chains: "<strong>3. Linked List Chains:</strong> When a collision happens, new nodes are inserted at the <em>front (head)</em> of the list in O(1) time without shifting elements.",
+        all: "<strong>Full Structure:</strong> An array of size 5 holds bucket pointers. Each node stores <em>both</em> the Key and Value so we can distinguish different keys if they share an index.",
+        array: "<strong>1. Array Slots (Indices 0–4):</strong> Contiguous memory slots allow instant O(1) jumps once we know the slot index.",
+        nodes: "<strong>2. [Key | Value] Nodes:</strong> Storing the key alongside the value is essential—when multiple keys land in the same index, we inspect each node's key to find the right match.",
+        chains: "<strong>3. Linked List Pointers:</strong> When a collision happens, new nodes attach at the <em>front (head)</em> of the list in O(1) time without overwriting existing entries.",
     };
 
-    let collided = false;
+    let stepTimers = [];
 
-    function getInitialData() {
-        return [[{ key: 5, value: "Orange" }], [], [{ key: 12, value: "Apple" }], [], []];
+    function getInitialBuckets() {
+        return [[], [{ key: "Alice", value: "Lab A" }], [], [{ key: "Marcus", value: "Lab C" }], []];
     }
 
-    let buckets = getInitialData();
+    let buckets = getInitialBuckets();
 
-    function render(highlight = {}) {
-        renderChainedBoard(board, buckets, highlight);
+    function clearStepTimers() {
+        stepTimers.forEach((t) => clearTimeout(t));
+        stepTimers = [];
+    }
+
+    function updateSlotDropdownLabels() {
+        Array.from(slotSelect.options).forEach((opt) => {
+            const idx = Number(opt.value);
+            const chain = buckets[idx];
+            if (chain.length === 0) {
+                opt.textContent = `Index [ ${idx} ] -- Empty`;
+            } else {
+                const names = chain.map((item) => `"${item.key}"`).join(", ");
+                opt.textContent = `Index [ ${idx} ] -- Occupied (${names}) · Will Collide`;
+            }
+        });
+    }
+
+    function setCaption(html, stateClass = "") {
+        caption.innerHTML = html;
+        caption.className = "anatomy-caption" + (stateClass ? ` ${stateClass}` : "");
     }
 
     spotBtns.forEach((btn) => {
@@ -236,33 +306,115 @@ function initAct2Anatomy() {
             btn.classList.add("active");
             const mode = btn.dataset.spot;
             board.className = "ht-blueprint" + (mode !== "all" ? ` spot-${mode}` : "");
-            caption.innerHTML = spotNotes[mode];
+            setCaption(spotNotes[mode]);
         });
     });
 
-    btnCollide.addEventListener("click", () => {
-        if (collided) return;
-        collided = true;
-        buckets[2].unshift({ key: 17, value: "Banana" });
-        render({ index: 2, type: "insert" });
-        caption.innerHTML =
-            '<strong>Collision Resolved (Forward Chaining):</strong> <code>(17, "Banana")</code> also hashed to Index 2! It snapped onto the <strong>head</strong> of Index 2\'s linked list, pushing <code>(12, "Apple")</code> to the right.';
-        btnCollide.disabled = true;
+    btnInsert.addEventListener("click", () => {
+        const key = keyInput.value.trim();
+        const value = valInput.value.trim() || "Room 101";
+        const slotIdx = Number(slotSelect.value);
+
+        if (!key) {
+            setCaption("Please enter a Key name first.");
+            return;
+        }
+
+        clearStepTimers();
+        btnInsert.disabled = true;
+
+        const existingChain = buckets[slotIdx];
+        const willCollide = existingChain.length > 0;
+
+        // Phase 1: Highlight target slot arrival
+        renderChainedBoard(board, buckets, { index: slotIdx, type: "found" });
+        setCaption(
+            `<strong>Step 1 of 3 (Arrival):</strong> Routing <code>("${escapeHtml(key)}", "${escapeHtml(
+                value,
+            )}")</code> to Array <strong>Index [ ${slotIdx} ]</strong>...`,
+        );
+
+        // Phase 2: Announce collision or empty slot check (after 750ms)
+        const t1 = setTimeout(() => {
+            if (willCollide) {
+                const occupant = existingChain[0].key;
+                renderChainedBoard(board, buckets, { index: slotIdx, type: "insert" });
+                setCaption(
+                    `<strong>Step 2 of 3 (Collision Detected!):</strong> Index <code>[ ${slotIdx} ]</code> is already occupied by <code>"${escapeHtml(
+                        occupant,
+                    )}"</code>! Instead of overwriting it, Forward Chaining creates a new linked-list head node.`,
+                    "caption-collision",
+                );
+            } else {
+                setCaption(
+                    `<strong>Step 2 of 3 (Slot Empty):</strong> Index <code>[ ${slotIdx} ]</code> is currently empty—no collision yet!`,
+                    "caption-clean",
+                );
+            }
+        }, 750);
+
+        // Phase 3: Prepend node onto linked list (after 1600ms)
+        const t2 = setTimeout(() => {
+            buckets[slotIdx].unshift({ key, value });
+            renderChainedBoard(board, buckets, {
+                index: slotIdx,
+                type: willCollide ? "insert" : "found",
+                foundKey: willCollide ? undefined : key,
+            });
+            updateSlotDropdownLabels();
+
+            if (willCollide) {
+                setCaption(
+                    `<strong>Step 3 of 3 (Chained!):</strong> <code>("${escapeHtml(key)}", "${escapeHtml(
+                        value,
+                    )}")</code> is now the new <strong>HEAD</strong> of Index <code>[ ${slotIdx} ]</code>, pointing to the previous node(s). Try adding another item to Index <code>[ ${slotIdx} ]</code> to grow the chain!`,
+                    "caption-collision",
+                );
+            } else {
+                setCaption(
+                    `<strong>Step 3 of 3 (Placed):</strong> <code>("${escapeHtml(key)}", "${escapeHtml(
+                        value,
+                    )}")</code> is now stored at Index <code>[ ${slotIdx} ]</code>. Now insert a <em>second</em> key into Index <code>[ ${slotIdx} ]</code> to trigger a collision!`,
+                    "caption-clean",
+                );
+            }
+
+            // Suggest next sample values so student can keep clicking effortlessly
+            const samplePairs = [
+                { k: "Devon", v: "Lab D" },
+                { k: "Sofia", v: "Lab E" },
+                { k: "Tariq", v: "Lab F" },
+                { k: "Hana", v: "Lab G" },
+            ];
+            const nextSample = samplePairs[Math.floor(Math.random() * samplePairs.length)];
+            keyInput.value = nextSample.k;
+            valInput.value = nextSample.v;
+            btnInsert.disabled = false;
+        }, 1650);
+
+        stepTimers.push(t1, t2);
     });
 
     btnReset.addEventListener("click", () => {
-        collided = false;
-        buckets = getInitialData();
-        btnCollide.disabled = false;
-        render();
-        caption.innerHTML = spotNotes.all;
+        clearStepTimers();
+        btnInsert.disabled = false;
+        buckets = getInitialBuckets();
+        keyInput.value = "Priya";
+        valInput.value = "Lab B";
+        slotSelect.value = "1";
+        updateSlotDropdownLabels();
+        renderChainedBoard(board, buckets);
+        setCaption(
+            '<strong>Table Reset:</strong> Index <code>[ 1 ]</code> holds <code>("Alice", "Lab A")</code>. Click <strong>Place into Slot</strong> to collide <code>"Priya"</code> into Index <code>[ 1 ]</code>!',
+        );
     });
 
-    render();
+    updateSlotDropdownLabels();
+    renderChainedBoard(board, buckets);
 }
 
 /* --------------------------------------------------------------------------
-   ACT 3: THE MAGICAL HASH MACHINE
+   ACT 3: THE MAGICAL HASH MACHINE (SEQUENTIAL PIPELINE ANIMATION)
    -------------------------------------------------------------------------- */
 function initAct3HashMachine() {
     const modeBtns = document.querySelectorAll(".mode-btn");
@@ -275,6 +427,9 @@ function initAct3HashMachine() {
     const btnReset = document.getElementById("btn-machine-reset");
 
     const machineBox = document.getElementById("hash-machine-box");
+    const pipeInput = document.getElementById("pipe-input");
+    const pipeMath = document.getElementById("pipe-math");
+    const pipeMod = document.getElementById("pipe-mod");
     const screenInput = document.getElementById("screen-input");
     const screenMath = document.getElementById("screen-math");
     const screenMod = document.getElementById("screen-mod");
@@ -283,6 +438,13 @@ function initAct3HashMachine() {
 
     let keyMode = "string"; // "string" | "int"
     let buckets = [[], [], [], [], []];
+    let machineTimers = [];
+
+    function clearMachineTimers() {
+        machineTimers.forEach((t) => clearTimeout(t));
+        machineTimers = [];
+        [pipeInput, pipeMath, pipeMod].forEach((el) => el.classList.remove("stage-lit"));
+    }
 
     function computeHash(rawKey) {
         if (keyMode === "int") {
@@ -313,10 +475,50 @@ function initAct3HashMachine() {
         }
     }
 
-    function pulseMachine() {
-        machineBox.classList.remove("machine-active");
-        void machineBox.offsetWidth;
+    function runMachineSequence(info, onComplete) {
+        clearMachineTimers();
+        btnInsert.disabled = true;
+        btnSearch.disabled = true;
+
         machineBox.classList.add("machine-active");
+        screenInput.textContent = info.displayInput;
+        screenMath.textContent = "...";
+        screenMod.textContent = "...";
+
+        // Stage 1: Input Key
+        pipeInput.classList.add("stage-lit");
+        machineStatus.innerHTML = `<strong>Stage 1:</strong> Feeding key <code>${escapeHtml(
+            info.displayInput,
+        )}</code> into the Hash Function...`;
+
+        // Stage 2: Integer Conversion
+        const t1 = setTimeout(() => {
+            pipeInput.classList.remove("stage-lit");
+            pipeMath.classList.add("stage-lit");
+            screenMath.textContent = info.mathText;
+            machineStatus.innerHTML = `<strong>Stage 2:</strong> Converting key into integer value (<code>${escapeHtml(
+                info.mathText,
+            )}</code>)...`;
+        }, 600);
+
+        // Stage 3: Modulo Table Size
+        const t2 = setTimeout(() => {
+            pipeMath.classList.remove("stage-lit");
+            pipeMod.classList.add("stage-lit");
+            screenMod.innerHTML = `${info.modText.split("=")[0]}= <strong>${info.index}</strong>`;
+            machineStatus.innerHTML = `<strong>Stage 3:</strong> Applying modulo 5 &rarr; Target Array Index is <strong>[ ${info.index} ]</strong>!`;
+        }, 1250);
+
+        // Stage 4: Execute Table Action
+        const t3 = setTimeout(() => {
+            pipeMod.classList.remove("stage-lit");
+            machineBox.classList.remove("machine-active");
+            btnInsert.disabled = false;
+            btnSearch.disabled = false;
+            onComplete();
+        }, 1900);
+
+        machineTimers.push(t1, t2, t3);
     }
 
     function handleInsert() {
@@ -327,73 +529,74 @@ function initAct3HashMachine() {
             return;
         }
         const val = valInput.value.trim() || "Value";
-        pulseMachine();
 
-        screenInput.textContent = info.displayInput;
-        screenMath.textContent = info.mathText;
-        screenMod.innerHTML = `${info.modText.split("=")[0]}= <strong>${info.index}</strong>`;
+        runMachineSequence(info, () => {
+            const chain = buckets[info.index];
+            const existingIdx = chain.findIndex((item) => String(item.key) === String(info.normalizedKey));
 
-        const chain = buckets[info.index];
-        const existingIdx = chain.findIndex((item) => String(item.key) === String(info.normalizedKey));
+            if (existingIdx !== -1) {
+                chain[existingIdx].value = val;
+                machineStatus.innerHTML = `Updated existing key <code>${escapeHtml(
+                    info.displayInput,
+                )}</code> at <strong>Index ${info.index}</strong>.`;
+                renderChainedBoard(arrayGrid, buckets, {
+                    index: info.index,
+                    type: "found",
+                    foundKey: info.normalizedKey,
+                });
+                return;
+            }
 
-        if (existingIdx !== -1) {
-            chain[existingIdx].value = val;
-            machineStatus.innerHTML = `Updated existing key <code>${escapeHtml(
-                info.displayInput,
-            )}</code> at <strong>Index ${info.index}</strong>.`;
-            renderChainedBoard(arrayGrid, buckets, { index: info.index, type: "found", foundKey: info.normalizedKey });
-            return;
-        }
+            const hadCollision = chain.length > 0;
+            chain.unshift({ key: info.normalizedKey, value: val });
 
-        const hadCollision = chain.length > 0;
-        chain.unshift({ key: info.normalizedKey, value: val });
+            if (hadCollision) {
+                machineStatus.innerHTML = `<strong>Collision at Index ${info.index}!</strong> Both keys hashed to <code>${info.index}</code>. Forward Chaining prepended <code>(${escapeHtml(
+                    info.displayInput,
+                )}, "${escapeHtml(val)}")</code> to the head of the list.`;
+            } else {
+                machineStatus.innerHTML = `<strong>Inserted:</strong> Routed <code>${escapeHtml(
+                    info.displayInput,
+                )}</code> straight into empty slot <strong>Index ${info.index}</strong>.`;
+            }
 
-        if (hadCollision) {
-            machineStatus.innerHTML = `⚡ <strong>Collision at Index ${info.index}!</strong> Both keys hash to <code>${info.index}</code>. Forward Chaining prepended <code>(${escapeHtml(
-                info.displayInput,
-            )}, "${escapeHtml(val)}")</code> to the head of the list.`;
-        } else {
-            machineStatus.innerHTML = `✔ Routed <code>${escapeHtml(
-                info.displayInput,
-            )}</code> straight into empty slot <strong>Index ${info.index}</strong>!`;
-        }
-
-        renderChainedBoard(arrayGrid, buckets, { index: info.index, type: "insert" });
+            renderChainedBoard(arrayGrid, buckets, { index: info.index, type: "insert" });
+        });
     }
 
     function handleSearch() {
         const info = computeHash(keyInput.value);
         if (!info) return;
-        pulseMachine();
 
-        screenInput.textContent = info.displayInput;
-        screenMath.textContent = info.mathText;
-        screenMod.innerHTML = `${info.modText.split("=")[0]}= <strong>${info.index}</strong>`;
+        runMachineSequence(info, () => {
+            const chain = buckets[info.index];
+            const pos = chain.findIndex((item) => String(item.key) === String(info.normalizedKey));
 
-        const chain = buckets[info.index];
-        const pos = chain.findIndex((item) => String(item.key) === String(info.normalizedKey));
-
-        if (pos !== -1) {
-            machineStatus.innerHTML = `🎯 <strong>Found in ${pos + 1} node check(s)!</strong> Jumped directly to <strong>Index ${
-                info.index
-            }</strong> and matched key <code>${escapeHtml(info.displayInput)}</code> → <strong>"${escapeHtml(
-                chain[pos].value,
-            )}"</strong>.`;
-            renderChainedBoard(arrayGrid, buckets, {
-                index: info.index,
-                type: "found",
-                foundKey: info.normalizedKey,
-            });
-        } else {
-            machineStatus.innerHTML = `❌ Hash jumped to <strong>Index ${info.index}</strong> (${chain.length} node(s) checked), but key <code>${escapeHtml(
-                info.displayInput,
-            )}</code> is not in the table.`;
-            renderChainedBoard(arrayGrid, buckets, { index: info.index, type: "insert" });
-        }
+            if (pos !== -1) {
+                machineStatus.innerHTML = `<strong>Found in ${pos + 1} node check(s):</strong> Jumped directly to <strong>Index ${
+                    info.index
+                }</strong> and matched key <code>${escapeHtml(info.displayInput)}</code> &rarr; <strong>"${escapeHtml(
+                    chain[pos].value,
+                )}"</strong>.`;
+                renderChainedBoard(arrayGrid, buckets, {
+                    index: info.index,
+                    type: "found",
+                    foundKey: info.normalizedKey,
+                });
+            } else {
+                machineStatus.innerHTML = `<strong>Not Found:</strong> Hash jumped to <strong>Index ${info.index}</strong> (${chain.length} node(s) checked), but key <code>${escapeHtml(
+                    info.displayInput,
+                )}</code> is not in the table.`;
+                renderChainedBoard(arrayGrid, buckets, { index: info.index, type: "insert" });
+            }
+        });
     }
 
     modeBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
+            clearMachineTimers();
+            btnInsert.disabled = false;
+            btnSearch.disabled = false;
             modeBtns.forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             keyMode = btn.dataset.keymode;
@@ -413,7 +616,7 @@ function initAct3HashMachine() {
                 screenMath.textContent = "Integer key = 12";
                 screenMod.innerHTML = "12 % 5 = <strong>2</strong>";
             }
-            machineStatus.innerHTML = "Mode switched! Click <strong>Hash &amp; Insert</strong> to test.";
+            machineStatus.innerHTML = "Mode switched. Click <strong>Hash &amp; Insert</strong> to trace a key.";
         });
     });
 
@@ -428,6 +631,7 @@ function initAct3HashMachine() {
         if (keyMode !== "string") modeBtns[0].click();
         if (buckets[2].length === 0) {
             buckets[2].unshift({ key: "name", value: "Naruto Uzumaki" });
+            renderChainedBoard(arrayGrid, buckets);
         }
         keyInput.value = "mean";
         valInput.value = "Sasuke Uchiha";
@@ -435,9 +639,12 @@ function initAct3HashMachine() {
     });
 
     btnReset.addEventListener("click", () => {
+        clearMachineTimers();
+        btnInsert.disabled = false;
+        btnSearch.disabled = false;
         buckets = [[], [], [], [], []];
         renderChainedBoard(arrayGrid, buckets);
-        machineStatus.innerHTML = "Table cleared. Enter a key and value above!";
+        machineStatus.innerHTML = "Table cleared. Enter a key and value above.";
     });
 
     btnInsert.addEventListener("click", handleInsert);
@@ -447,7 +654,7 @@ function initAct3HashMachine() {
 }
 
 /* --------------------------------------------------------------------------
-   ACT 4A: SECTION 4.4 TEXTBOOK WALKTHROUGH
+   ACT 4A: SECTION 4.4 TEXTBOOK WALKTHROUGH (2.8s SLOW AUTO-PLAY)
    -------------------------------------------------------------------------- */
 function initAct4Walkthrough() {
     const labTabs = document.querySelectorAll(".lab-tab");
@@ -473,21 +680,21 @@ function initAct4Walkthrough() {
         {
             label: "Step 1",
             narration:
-                '<strong>Step 1 — Insert (Key: 12, Value: "Apple"):</strong> <code>12 % 5 = 2</code>. Index 2 is empty, so <code>(12, "Apple")</code> is stored directly at Index 2.',
+                '<strong>Step 1 &mdash; Insert (Key: 12, Value: "Apple"):</strong> <code>12 % 5 = 2</code>. Index 2 is empty, so <code>(12, "Apple")</code> is stored directly at Index 2.',
             highlight: { index: 2, type: "insert" },
             buckets: [[], [], [{ key: 12, value: "Apple" }], [], []],
         },
         {
             label: "Step 2",
             narration:
-                '<strong>Step 2 — Insert (Key: 5, Value: "Orange"):</strong> <code>5 % 5 = 0</code>. Index 0 is empty, so <code>(5, "Orange")</code> is stored at Index 0.',
+                '<strong>Step 2 &mdash; Insert (Key: 5, Value: "Orange"):</strong> <code>5 % 5 = 0</code>. Index 0 is empty, so <code>(5, "Orange")</code> is stored at Index 0.',
             highlight: { index: 0, type: "insert" },
             buckets: [[{ key: 5, value: "Orange" }], [], [{ key: 12, value: "Apple" }], [], []],
         },
         {
             label: "Step 3",
             narration:
-                '<strong>Step 3 — Insert (Key: 17, Value: "Banana"):</strong> <code>17 % 5 = 2</code>. <strong>Collision at Index 2!</strong> Using Forward Chaining, <code>(17, "Banana")</code> is inserted at the <em>beginning</em> of Index 2\'s linked list.',
+                '<strong>Step 3 &mdash; Insert (Key: 17, Value: "Banana"):</strong> <code>17 % 5 = 2</code>. <strong>Collision at Index 2!</strong> Using Forward Chaining, <code>(17, "Banana")</code> is inserted at the <em>beginning</em> of Index 2\'s linked list.',
             highlight: { index: 2, type: "insert" },
             buckets: [
                 [{ key: 5, value: "Orange" }],
@@ -503,7 +710,7 @@ function initAct4Walkthrough() {
         {
             label: "Step 4",
             narration:
-                '<strong>Step 4 — Insert (Key: 10, Value: "Grapes"):</strong> <code>10 % 5 = 0</code>. <strong>Collision at Index 0!</strong> <code>(10, "Grapes")</code> is prepended to the head of Index 0\'s list.',
+                '<strong>Step 4 &mdash; Insert (Key: 10, Value: "Grapes"):</strong> <code>10 % 5 = 0</code>. <strong>Collision at Index 0!</strong> <code>(10, "Grapes")</code> is prepended to the head of Index 0\'s list.',
             highlight: { index: 0, type: "insert" },
             buckets: [
                 [
@@ -522,7 +729,7 @@ function initAct4Walkthrough() {
         {
             label: "Step 5",
             narration:
-                '<strong>Step 5 — Insert (Key: 22, Value: "Watermelon"):</strong> <code>22 % 5 = 2</code>. <strong>Collision at Index 2!</strong> <code>(22, "Watermelon")</code> becomes the new head of Index 2\'s chain.',
+                '<strong>Step 5 &mdash; Insert (Key: 22, Value: "Watermelon"):</strong> <code>22 % 5 = 2</code>. <strong>Collision at Index 2!</strong> <code>(22, "Watermelon")</code> becomes the new head of Index 2\'s chain.',
             highlight: { index: 2, type: "insert" },
             buckets: [
                 [
@@ -542,7 +749,7 @@ function initAct4Walkthrough() {
         {
             label: "Step 6",
             narration:
-                '<strong>Step 6 — Insert (Key: 15, Value: "Pineapple"):</strong> <code>15 % 5 = 0</code>. <strong>Collision at Index 0!</strong> <code>(15, "Pineapple")</code> becomes the head of Index 0\'s chain. All 6 entries are preserved without overwriting!',
+                '<strong>Step 6 &mdash; Insert (Key: 15, Value: "Pineapple"):</strong> <code>15 % 5 = 0</code>. <strong>Collision at Index 0!</strong> <code>(15, "Pineapple")</code> becomes the head of Index 0\'s chain. All 6 entries are preserved without overwriting.',
             highlight: { index: 0, type: "insert" },
             buckets: [
                 [
@@ -588,7 +795,7 @@ function initAct4Walkthrough() {
         if (playTimer) {
             clearInterval(playTimer);
             playTimer = null;
-            btnPlay.textContent = "▶ Auto Play";
+            btnPlay.textContent = "Auto Play";
         }
     }
 
@@ -622,21 +829,21 @@ function initAct4Walkthrough() {
             return;
         }
         if (currentStep === steps.length - 1) renderStep(0);
-        btnPlay.textContent = "⏸ Pause";
+        btnPlay.textContent = "Pause";
         playTimer = setInterval(() => {
             if (currentStep < steps.length - 1) {
                 renderStep(currentStep + 1);
             } else {
                 stopAutoPlay();
             }
-        }, 1500);
+        }, 2800);
     });
 
     renderStep(0);
 }
 
 /* --------------------------------------------------------------------------
-   ACT 4B: 3-METHOD COLLISION SANDBOX (CHAINING / LINEAR / DOUBLE HASHING)
+   ACT 4B: 3-METHOD COLLISION SANDBOX (SLOW STEP-BY-STEP PROBE ANIMATION)
    -------------------------------------------------------------------------- */
 function initAct4Sandbox() {
     const methodCards = document.querySelectorAll(".method-card");
@@ -654,12 +861,19 @@ function initAct4Sandbox() {
     let size = 5;
     let chainTable = createEmptyChainTable(size);
     let openTable = new Array(size).fill(null);
+    let probeTimers = [];
+
+    function clearProbeTimers() {
+        probeTimers.forEach((t) => clearTimeout(t));
+        probeTimers = [];
+    }
 
     function createEmptyChainTable(n) {
         return Array.from({ length: n }, () => []);
     }
 
     function resetTables() {
+        clearProbeTimers();
         size = parseInt(sizeSelect.value, 10);
         chainTable = createEmptyChainTable(size);
         openTable = new Array(size).fill(null);
@@ -670,11 +884,9 @@ function initAct4Sandbox() {
         return ((key % size) + size) % size;
     }
 
-    // Dial 2 stride for Double Hashing: guaranteed >= 1 and coprime to sizes 5, 7, 9
     function h2(key) {
-        const modBase = size - 1; // 4 for size 5, 6 for size 7, 8 for size 9
+        const modBase = size - 1;
         let step = 1 + (((key % modBase) + modBase) % modBase);
-        // Ensure step shares no factor with size (e.g., for size 9, avoid step 3 or 6)
         while (gcd(step, size) !== 1) {
             step = (step % modBase) + 1;
         }
@@ -721,7 +933,24 @@ function initAct4Sandbox() {
         });
     }
 
-    function insertItem(rawKey, rawVal) {
+    function animateProbePath(probedIndices, onFinish) {
+        clearProbeTimers();
+        probedIndices.forEach((_, stepIdx) => {
+            const t = setTimeout(() => {
+                const partial = probedIndices.slice(0, stepIdx + 1);
+                const isLast = stepIdx === probedIndices.length - 1;
+                if (!isLast) {
+                    banner.innerHTML = `Probing Index <strong>[ ${probedIndices[stepIdx]} ]</strong>... Occupied! Checking next slot...`;
+                    renderSandbox({ probed: partial });
+                } else {
+                    onFinish(partial);
+                }
+            }, stepIdx * 520);
+            probeTimers.push(t);
+        });
+    }
+
+    function insertItem(rawKey, rawVal, instant = false) {
         const key = parseInt(rawKey, 10);
         if (Number.isNaN(key)) {
             banner.innerHTML = "Please enter a valid integer key.";
@@ -742,7 +971,7 @@ function initAct4Sandbox() {
             const collided = chain.length > 0;
             chain.unshift({ key, value });
             banner.innerHTML = collided
-                ? `<strong>Forward Chaining:</strong> <code>${key} % ${size} = ${startIdx}</code> collided! Prepended <code>(${key}, "${escapeHtml(
+                ? `<strong>Forward Chaining:</strong> <code>${key} % ${size} = ${startIdx}</code> collided. Prepended <code>(${key}, "${escapeHtml(
                       value,
                   )}")</code> to head of Index ${startIdx}.`
                 : `<strong>Inserted:</strong> <code>${key} % ${size} = ${startIdx}</code> placed into empty slot Index ${startIdx}.`;
@@ -753,33 +982,45 @@ function initAct4Sandbox() {
         // Open Addressing: Linear Probing OR Double Hashing
         const stride = method === "linear" ? 1 : h2(key);
         const probed = [];
+        let targetIdx = -1;
 
         for (let step = 0; step < size; step++) {
             const idx = (startIdx + step * stride) % size;
             probed.push(idx);
-
             if (openTable[idx] === null || openTable[idx].key === key) {
-                openTable[idx] = { key, value };
-                if (step === 0) {
-                    banner.innerHTML = `✔ <strong>Direct Hit:</strong> Dial 1 computed <code>${key} % ${size} = ${startIdx}</code>. Slot ${startIdx} was empty!`;
-                } else if (method === "linear") {
-                    banner.innerHTML = `⚡ <strong>Linear Probing:</strong> Index <code>${startIdx}</code> was full! Stepped <code>+1</code> slot at a time along path <code>[${probed.join(
-                        " → ",
-                    )}]</code> and landed at <strong>Index ${idx}</strong>.`;
-                } else {
-                    banner.innerHTML = `🎯 <strong>Double Hashing (Two-Dial Leap):</strong> Dial 1 hit collision at <code>${startIdx}</code>. Dial 2 calculated custom jump stride <code>h2(${key}) = ${stride}</code>, leaping along <code>[${probed.join(
-                        " → ",
-                    )}]</code> to land at <strong>Index ${idx}</strong>!`;
-                }
-                renderSandbox({ probed, placedIndex: idx });
-                return;
+                targetIdx = idx;
+                break;
             }
         }
 
-        banner.innerHTML = `⚠️ <strong>Table Full!</strong> Probed all ${size} slots <code>[${probed.join(
-            " → ",
-        )}]</code> without finding an open slot.`;
-        renderSandbox({ probed });
+        const finalizeInsert = () => {
+            if (targetIdx !== -1) {
+                openTable[targetIdx] = { key, value };
+                if (probed.length === 1) {
+                    banner.innerHTML = `<strong>Direct Hit:</strong> Dial 1 computed <code>${key} % ${size} = ${startIdx}</code>. Slot ${startIdx} was empty.`;
+                } else if (method === "linear") {
+                    banner.innerHTML = `<strong>Linear Probing:</strong> Index <code>${startIdx}</code> was full. Stepped <code>+1</code> slot at a time along path <code>[${probed.join(
+                        " -> ",
+                    )}]</code> and landed at <strong>Index ${targetIdx}</strong>.`;
+                } else {
+                    banner.innerHTML = `<strong>Double Hashing (Two-Dial Leap):</strong> Dial 1 hit collision at <code>${startIdx}</code>. Dial 2 calculated custom jump stride <code>h2(${key}) = ${stride}</code>, leaping along <code>[${probed.join(
+                        " -> ",
+                    )}]</code> to land at <strong>Index ${targetIdx}</strong>.`;
+                }
+                renderSandbox({ probed, placedIndex: targetIdx });
+            } else {
+                banner.innerHTML = `<strong>Table Full:</strong> Probed all ${size} slots <code>[${probed.join(
+                    " -> ",
+                )}]</code> without finding an open slot.`;
+                renderSandbox({ probed });
+            }
+        };
+
+        if (instant) {
+            finalizeInsert();
+        } else {
+            animateProbePath(probed, finalizeInsert);
+        }
     }
 
     function searchItem(rawKey) {
@@ -791,12 +1032,12 @@ function initAct4Sandbox() {
             const chain = chainTable[startIdx];
             const pos = chain.findIndex((e) => e.key === key);
             if (pos !== -1) {
-                banner.innerHTML = `🎯 <strong>Found!</strong> Jumped to Index <code>${startIdx}</code> and traversed ${
+                banner.innerHTML = `<strong>Found:</strong> Jumped to Index <code>${startIdx}</code> and traversed ${
                     pos + 1
                 } node(s) to find <code>(${key}, "${escapeHtml(chain[pos].value)}")</code>.`;
                 renderSandbox({ index: startIdx, type: "found", foundKey: key });
             } else {
-                banner.innerHTML = `❌ Key <code>${key}</code> not found at Index <code>${startIdx}</code>.`;
+                banner.innerHTML = `<strong>Not Found:</strong> Key <code>${key}</code> is not at Index <code>${startIdx}</code>.`;
                 renderSandbox({ index: startIdx, type: "insert" });
             }
             return;
@@ -804,26 +1045,34 @@ function initAct4Sandbox() {
 
         const stride = method === "linear" ? 1 : h2(key);
         const probed = [];
+        let foundIdx = -1;
 
         for (let step = 0; step < size; step++) {
             const idx = (startIdx + step * stride) % size;
             probed.push(idx);
             const slot = openTable[idx];
-            if (slot === null) {
-                banner.innerHTML = `❌ Stopped at empty Index <code>${idx}</code> after ${probed.length} probe(s): Key <code>${key}</code> is not in the table.`;
-                renderSandbox({ probed });
-                return;
-            }
+            if (slot === null) break;
             if (slot.key === key) {
-                banner.innerHTML = `🎯 <strong>Found in ${probed.length} probe(s)!</strong> Path <code>[${probed.join(
-                    " → ",
-                )}]</code> located <code>(${key}, "${escapeHtml(slot.value)}")</code> at <strong>Index ${idx}</strong>.`;
-                renderSandbox({ probed, placedIndex: idx });
-                return;
+                foundIdx = idx;
+                break;
             }
         }
-        banner.innerHTML = `❌ Key <code>${key}</code> not found after probing all slots.`;
-        renderSandbox({ probed });
+
+        animateProbePath(probed, () => {
+            if (foundIdx !== -1) {
+                banner.innerHTML = `<strong>Found in ${probed.length} probe(s):</strong> Path <code>[${probed.join(
+                    " -> ",
+                )}]</code> located <code>(${key}, "${escapeHtml(
+                    openTable[foundIdx].value,
+                )}")</code> at <strong>Index ${foundIdx}</strong>.`;
+                renderSandbox({ probed, placedIndex: foundIdx });
+            } else {
+                banner.innerHTML = `<strong>Not Found:</strong> Stopped after ${probed.length} probe(s) along <code>[${probed.join(
+                    " -> ",
+                )}]</code>.`;
+                renderSandbox({ probed });
+            }
+        });
     }
 
     methodCards.forEach((card) => {
@@ -834,14 +1083,14 @@ function initAct4Sandbox() {
             resetTables();
             banner.innerHTML =
                 method === "double"
-                    ? "<strong>Double Hashing Active:</strong> Dial 1 computes <code>key % size</code>; if occupied, Dial 2 computes a custom jump stride so colliding keys leap across different paths!"
+                    ? "<strong>Double Hashing Active:</strong> Dial 1 computes <code>key % size</code>; if occupied, Dial 2 computes a custom jump stride so colliding keys leap across different paths."
                     : `Switched to <strong>${card.querySelector("strong").textContent}</strong>. Insert keys or click <strong>Load Book Fruits</strong>.`;
         });
     });
 
     sizeSelect.addEventListener("change", resetTables);
 
-    btnInsert.addEventListener("click", () => insertItem(keyInput.value, valInput.value));
+    btnInsert.addEventListener("click", () => insertItem(keyInput.value, valInput.value, false));
     btnSearch.addEventListener("click", () => searchItem(keyInput.value));
 
     btnLoadBook.addEventListener("click", () => {
@@ -853,10 +1102,12 @@ function initAct4Sandbox() {
             { key: 10, val: "Grapes" },
             { key: 22, val: "Watermelon" },
         ];
-        bookItems.forEach((it) => insertItem(it.key, it.val));
+        bookItems.forEach((it) => insertItem(it.key, it.val, true));
         banner.innerHTML = `Loaded 5 book fruit pairs using <strong>${
             method === "chaining" ? "Forward Chaining" : method === "linear" ? "Linear Probing" : "Double Hashing"
-        }</strong>. Try searching or inserting <code>15</code>!`;
+        }</strong>. Now insert <code>15</code> ("Pineapple") to watch the collision step by step.`;
+        keyInput.value = "15";
+        valInput.value = "Pineapple";
     });
 
     btnClear.addEventListener("click", () => {
@@ -909,10 +1160,10 @@ function initAct5CryptoVault() {
         hashReceived.textContent = h2;
 
         if (h1 === h2) {
-            integrityBadge.textContent = "✔ VERIFIED MATCH";
+            integrityBadge.textContent = "VERIFIED MATCH";
             integrityBadge.className = "integrity-pill valid";
         } else {
-            integrityBadge.textContent = "✖ TAMPERED (MISMATCH)";
+            integrityBadge.textContent = "TAMPERED (MISMATCH)";
             integrityBadge.className = "integrity-pill tampered";
         }
     }
