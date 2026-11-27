@@ -8,8 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initAct1Book();
     initAct2Anatomy();
     initAct3HashMachine();
-    initAct4Walkthrough();
-    initAct4Sandbox();
+    initAct4CollisionLab();
     initAct5CryptoVault();
 });
 
@@ -179,7 +178,6 @@ function initAct1Book() {
         }
     }
 
-    // Clicking a ToC row selects it in the dropdown and jumps in O(1)
     tocItems.forEach((item) => {
         item.addEventListener("click", () => {
             if (scanTimer) {
@@ -193,7 +191,6 @@ function initAct1Book() {
         });
     });
 
-    // Changing dropdown updates preview and resets readout
     targetSelect.addEventListener("change", () => {
         if (scanTimer) {
             clearInterval(scanTimer);
@@ -210,7 +207,6 @@ function initAct1Book() {
         stepsBadge.className = "readout-value";
     });
 
-    // Hash Table / ToC O(1) Lookup button
     btnTocJump.addEventListener("click", () => {
         if (scanTimer) {
             clearInterval(scanTimer);
@@ -222,20 +218,16 @@ function initAct1Book() {
         openPage(targetPage, info.key, "1 Step -- O(1) Constant", "fast", true);
     });
 
-    // Linear Search O(n) Page-by-Page Scan (slowed down for easy tracking)
     btnLinear.addEventListener("click", () => {
         if (scanTimer) clearInterval(scanTimer);
         const targetPage = Number(targetSelect.value);
         const targetInfo = bookPages[targetPage];
         let current = 1;
-        let steps = 0;
 
         btnLinear.disabled = true;
         openPage(current, targetInfo.key, `Page 1 of ${targetPage}...`, "slow", true);
 
         scanTimer = setInterval(() => {
-            steps += 1;
-            // Step by 3 pages per tick so all ~80 pages take ~3.8 seconds — slow enough to watch clearly
             current += 3;
             if (current >= targetPage) {
                 clearInterval(scanTimer);
@@ -326,7 +318,6 @@ function initAct2Anatomy() {
         const existingChain = buckets[slotIdx];
         const willCollide = existingChain.length > 0;
 
-        // Phase 1: Highlight target slot arrival
         renderChainedBoard(board, buckets, { index: slotIdx, type: "found" });
         setCaption(
             `<strong>Step 1 of 3 (Arrival):</strong> Routing <code>("${escapeHtml(key)}", "${escapeHtml(
@@ -334,26 +325,24 @@ function initAct2Anatomy() {
             )}")</code> to Array <strong>Index [ ${slotIdx} ]</strong>...`,
         );
 
-        // Phase 2: Announce collision or empty slot check (after 750ms)
         const t1 = setTimeout(() => {
             if (willCollide) {
                 const occupant = existingChain[0].key;
                 renderChainedBoard(board, buckets, { index: slotIdx, type: "insert" });
                 setCaption(
-                    `<strong>Step 2 of 3 (Collision Detected!):</strong> Index <code>[ ${slotIdx} ]</code> is already occupied by <code>"${escapeHtml(
+                    `<strong>Step 2 of 3 (Collision Detected):</strong> Index <code>[ ${slotIdx} ]</code> is already occupied by <code>"${escapeHtml(
                         occupant,
-                    )}"</code>! Instead of overwriting it, Forward Chaining creates a new linked-list head node.`,
+                    )}"</code>. Instead of overwriting it, Forward Chaining creates a new linked-list head node.`,
                     "caption-collision",
                 );
             } else {
                 setCaption(
-                    `<strong>Step 2 of 3 (Slot Empty):</strong> Index <code>[ ${slotIdx} ]</code> is currently empty—no collision yet!`,
+                    `<strong>Step 2 of 3 (Slot Empty):</strong> Index <code>[ ${slotIdx} ]</code> is currently empty—no collision yet.`,
                     "caption-clean",
                 );
             }
-        }, 750);
+        }, 850);
 
-        // Phase 3: Prepend node onto linked list (after 1600ms)
         const t2 = setTimeout(() => {
             buckets[slotIdx].unshift({ key, value });
             renderChainedBoard(board, buckets, {
@@ -365,21 +354,20 @@ function initAct2Anatomy() {
 
             if (willCollide) {
                 setCaption(
-                    `<strong>Step 3 of 3 (Chained!):</strong> <code>("${escapeHtml(key)}", "${escapeHtml(
+                    `<strong>Step 3 of 3 (Chained):</strong> <code>("${escapeHtml(key)}", "${escapeHtml(
                         value,
-                    )}")</code> is now the new <strong>HEAD</strong> of Index <code>[ ${slotIdx} ]</code>, pointing to the previous node(s). Try adding another item to Index <code>[ ${slotIdx} ]</code> to grow the chain!`,
+                    )}")</code> is now the new <strong>HEAD</strong> of Index <code>[ ${slotIdx} ]</code>, pointing to the previous node(s).`,
                     "caption-collision",
                 );
             } else {
                 setCaption(
                     `<strong>Step 3 of 3 (Placed):</strong> <code>("${escapeHtml(key)}", "${escapeHtml(
                         value,
-                    )}")</code> is now stored at Index <code>[ ${slotIdx} ]</code>. Now insert a <em>second</em> key into Index <code>[ ${slotIdx} ]</code> to trigger a collision!`,
+                    )}")</code> is now stored at Index <code>[ ${slotIdx} ]</code>. Now insert a <em>second</em> key into Index <code>[ ${slotIdx} ]</code> to trigger a collision.`,
                     "caption-clean",
                 );
             }
 
-            // Suggest next sample values so student can keep clicking effortlessly
             const samplePairs = [
                 { k: "Devon", v: "Lab D" },
                 { k: "Sofia", v: "Lab E" },
@@ -390,7 +378,7 @@ function initAct2Anatomy() {
             keyInput.value = nextSample.k;
             valInput.value = nextSample.v;
             btnInsert.disabled = false;
-        }, 1650);
+        }, 1750);
 
         stepTimers.push(t1, t2);
     });
@@ -405,7 +393,7 @@ function initAct2Anatomy() {
         updateSlotDropdownLabels();
         renderChainedBoard(board, buckets);
         setCaption(
-            '<strong>Table Reset:</strong> Index <code>[ 1 ]</code> holds <code>("Alice", "Lab A")</code>. Click <strong>Place into Slot</strong> to collide <code>"Priya"</code> into Index <code>[ 1 ]</code>!',
+            '<strong>Table Reset:</strong> Index <code>[ 1 ]</code> holds <code>("Alice", "Lab A")</code>. Click <strong>Place into Slot</strong> to collide <code>"Priya"</code> into Index <code>[ 1 ]</code>.',
         );
     });
 
@@ -436,7 +424,7 @@ function initAct3HashMachine() {
     const machineStatus = document.getElementById("machine-status");
     const arrayGrid = document.getElementById("machine-array-grid");
 
-    let keyMode = "string"; // "string" | "int"
+    let keyMode = "string";
     let buckets = [[], [], [], [], []];
     let machineTimers = [];
 
@@ -485,13 +473,11 @@ function initAct3HashMachine() {
         screenMath.textContent = "...";
         screenMod.textContent = "...";
 
-        // Stage 1: Input Key
         pipeInput.classList.add("stage-lit");
         machineStatus.innerHTML = `<strong>Stage 1:</strong> Feeding key <code>${escapeHtml(
             info.displayInput,
         )}</code> into the Hash Function...`;
 
-        // Stage 2: Integer Conversion
         const t1 = setTimeout(() => {
             pipeInput.classList.remove("stage-lit");
             pipeMath.classList.add("stage-lit");
@@ -499,24 +485,22 @@ function initAct3HashMachine() {
             machineStatus.innerHTML = `<strong>Stage 2:</strong> Converting key into integer value (<code>${escapeHtml(
                 info.mathText,
             )}</code>)...`;
-        }, 600);
+        }, 650);
 
-        // Stage 3: Modulo Table Size
         const t2 = setTimeout(() => {
             pipeMath.classList.remove("stage-lit");
             pipeMod.classList.add("stage-lit");
             screenMod.innerHTML = `${info.modText.split("=")[0]}= <strong>${info.index}</strong>`;
-            machineStatus.innerHTML = `<strong>Stage 3:</strong> Applying modulo 5 &rarr; Target Array Index is <strong>[ ${info.index} ]</strong>!`;
-        }, 1250);
+            machineStatus.innerHTML = `<strong>Stage 3:</strong> Applying modulo 5 &rarr; Target Array Index is <strong>[ ${info.index} ]</strong>.`;
+        }, 1350);
 
-        // Stage 4: Execute Table Action
         const t3 = setTimeout(() => {
             pipeMod.classList.remove("stage-lit");
             machineBox.classList.remove("machine-active");
             btnInsert.disabled = false;
             btnSearch.disabled = false;
             onComplete();
-        }, 1900);
+        }, 2050);
 
         machineTimers.push(t1, t2, t3);
     }
@@ -551,7 +535,7 @@ function initAct3HashMachine() {
             chain.unshift({ key: info.normalizedKey, value: val });
 
             if (hadCollision) {
-                machineStatus.innerHTML = `<strong>Collision at Index ${info.index}!</strong> Both keys hashed to <code>${info.index}</code>. Forward Chaining prepended <code>(${escapeHtml(
+                machineStatus.innerHTML = `<strong>Collision at Index ${info.index}:</strong> Both keys hashed to <code>${info.index}</code>. Forward Chaining prepended <code>(${escapeHtml(
                     info.displayInput,
                 )}, "${escapeHtml(val)}")</code> to the head of the list.`;
             } else {
@@ -654,271 +638,156 @@ function initAct3HashMachine() {
 }
 
 /* --------------------------------------------------------------------------
-   ACT 4A: SECTION 4.4 TEXTBOOK WALKTHROUGH (2.8s SLOW AUTO-PLAY)
+   ACT 4: EXPLAIN -> PROS/CONS -> AUTO-PLAYING COLLISION LAB
    -------------------------------------------------------------------------- */
-function initAct4Walkthrough() {
-    const labTabs = document.querySelectorAll(".lab-tab");
-    const panels = document.querySelectorAll(".lab-panel");
+function initAct4CollisionLab() {
+    const techTabs = document.querySelectorAll(".tech-tab");
+    const guidePanel = document.getElementById("tech-guide-panel");
+    const simStatusPill = document.getElementById("sim-status-pill");
+    const simStageTitle = document.getElementById("sim-stage-title");
+    const simFormulaGauge = document.getElementById("sim-formula-gauge");
+    const simNarration = document.getElementById("sim-narration");
+    const simBoard = document.getElementById("sim-board");
+    const btnTogglePlay = document.getElementById("sim-toggle-play");
+    const btnReplay = document.getElementById("sim-replay");
 
-    labTabs.forEach((tab) => {
-        tab.addEventListener("click", () => {
-            labTabs.forEach((t) => t.classList.remove("active"));
-            panels.forEach((p) => p.classList.remove("active"));
-            tab.classList.add("active");
-            document.getElementById(`panel-${tab.dataset.labtab}`).classList.add("active");
-        });
-    });
+    const customKeyInput = document.getElementById("sim-custom-key");
+    const customValInput = document.getElementById("sim-custom-val");
+    const btnCustomInsert = document.getElementById("sim-custom-insert");
+    const btnCustomSearch = document.getElementById("sim-custom-search");
 
-    const steps = [
-        {
-            label: "Start",
-            narration:
-                "<strong>Initial State:</strong> We create an empty hash table of size <code>5</code> (indices 0 to 4) using <code>hash(key) = key % 5</code> and <strong>Forward Chaining</strong>.",
-            highlight: {},
-            buckets: [[], [], [], [], []],
+    const techniqueDocs = {
+        chaining: {
+            title: "How Forward Chaining Works",
+            formula: "Index = key % 5  |  Insert at HEAD",
+            stageTitle: "Auto-Playing Simulation: Forward Chaining (Section 4.4 Fruit Example)",
+            explanation:
+                "Each array slot stores a pointer to a linked list. When a collision occurs at an index, the new <code>[Key | Value]</code> node is inserted directly at the <strong>beginning (HEAD)</strong> of that slot's linked list, pushing older nodes to the right.",
+            pros: [
+                "<strong>O(1) Fast Insertion:</strong> Attaching at the head requires zero traversal—just updating two pointers.",
+                "<strong>No Table Overflow:</strong> Chains can grow beyond the array size without running out of slots.",
+                "<strong>Simple Deletion:</strong> Removing a node from a linked list does not break lookups for other keys.",
+            ],
+            cons: [
+                "<strong>Extra Memory Overhead:</strong> Every entry requires storing a <code>next</code> pointer alongside the key and value.",
+                "<strong>Long Chains Slow Search:</strong> If a poor hash function causes many collisions at one slot, search degrades to <code>O(k)</code> traversal.",
+                "<strong>Scattered Memory:</strong> Linked list nodes live at non-contiguous heap addresses (weaker CPU cache locality).",
+            ],
+            backwardNote: {
+                title: "Why Not Backward Chaining (Inserting at the Tail)?",
+                body: "In <strong>Backward Chaining</strong>, a colliding node is appended to the <em>end (tail)</em> of the linked list instead of the head. Because a standard array bucket only stores a <code>HEAD</code> pointer, inserting at the end forces the algorithm to walk through every existing node in the chain on every single collision—turning insertion from <strong>O(1)</strong> into <strong>O(k)</strong> without making search any faster.",
+            },
         },
-        {
-            label: "Step 1",
-            narration:
-                '<strong>Step 1 &mdash; Insert (Key: 12, Value: "Apple"):</strong> <code>12 % 5 = 2</code>. Index 2 is empty, so <code>(12, "Apple")</code> is stored directly at Index 2.',
-            highlight: { index: 2, type: "insert" },
-            buckets: [[], [], [{ key: 12, value: "Apple" }], [], []],
-        },
-        {
-            label: "Step 2",
-            narration:
-                '<strong>Step 2 &mdash; Insert (Key: 5, Value: "Orange"):</strong> <code>5 % 5 = 0</code>. Index 0 is empty, so <code>(5, "Orange")</code> is stored at Index 0.',
-            highlight: { index: 0, type: "insert" },
-            buckets: [[{ key: 5, value: "Orange" }], [], [{ key: 12, value: "Apple" }], [], []],
-        },
-        {
-            label: "Step 3",
-            narration:
-                '<strong>Step 3 &mdash; Insert (Key: 17, Value: "Banana"):</strong> <code>17 % 5 = 2</code>. <strong>Collision at Index 2!</strong> Using Forward Chaining, <code>(17, "Banana")</code> is inserted at the <em>beginning</em> of Index 2\'s linked list.',
-            highlight: { index: 2, type: "insert" },
-            buckets: [
-                [{ key: 5, value: "Orange" }],
-                [],
-                [
-                    { key: 17, value: "Banana" },
-                    { key: 12, value: "Apple" },
-                ],
-                [],
-                [],
+        linear: {
+            title: "How Linear Probing Works",
+            formula: "Index = (h(key) + step) % 7   (step = 0, 1, 2, ...)",
+            stageTitle: "Auto-Playing Simulation: Linear Probing (7-Slot Array, All Keys Collide at Index 3)",
+            explanation:
+                "Instead of using linked lists, all items live directly inside the array itself (Open Addressing). If the home index <code>h(key) = key % 7</code> is already occupied, Linear Probing checks the <strong>very next slot (+1)</strong> repeatedly—wrapping around to Index 0 at the end—until it finds an empty slot.",
+            pros: [
+                "<strong>Zero Pointer Memory:</strong> No linked list nodes or <code>next</code> pointers needed—saves memory.",
+                "<strong>High Cache Performance:</strong> Checking adjacent array slots sequentially is extremely fast for modern CPU caches.",
+            ],
+            cons: [
+                "<strong>Primary Clustering:</strong> Colliding keys pile up into long contiguous blocks (as you will see at Indices 3, 4, 5, 6 below), making future insertions and searches slower.",
+                "<strong>Fixed Capacity:</strong> Once all array slots are filled, no more items can be inserted without resizing.",
             ],
         },
-        {
-            label: "Step 4",
-            narration:
-                '<strong>Step 4 &mdash; Insert (Key: 10, Value: "Grapes"):</strong> <code>10 % 5 = 0</code>. <strong>Collision at Index 0!</strong> <code>(10, "Grapes")</code> is prepended to the head of Index 0\'s list.',
-            highlight: { index: 0, type: "insert" },
-            buckets: [
-                [
-                    { key: 10, value: "Grapes" },
-                    { key: 5, value: "Orange" },
-                ],
-                [],
-                [
-                    { key: 17, value: "Banana" },
-                    { key: 12, value: "Apple" },
-                ],
-                [],
-                [],
+        double: {
+            title: "How Double Hashing Works",
+            formula: "Index = (h1(key) + step * h2(key)) % 7",
+            stageTitle: "Auto-Playing Simulation: Double Hashing (Custom Jump Stride per Key)",
+            explanation:
+                "Double Hashing solves Linear Probing's clustering problem by using <strong>two hash functions</strong>. <strong>Hash 1</strong> (<code>h1(key) = key % 7</code>) picks the starting slot. If that slot is full, <strong>Hash 2</strong> (<code>h2(key) = 5 - (key % 5)</code>) calculates a <strong>unique jump size</strong> for that specific key—so colliding keys leap across completely different slots instead of bunching up.",
+            pros: [
+                "<strong>Eliminates Clustering:</strong> Two keys that collide at the same starting index get different <code>h2(key)</code> jump sizes and scatter evenly.",
+                "<strong>Uniform Probe Distribution:</strong> Keeps probe chains short even when the table becomes 70%–80% full.",
+            ],
+            cons: [
+                "<strong>Extra Computation:</strong> Requires evaluating a second hash function whenever a collision occurs.",
+                "<strong>Careful Design Required:</strong> The step size <code>h2(key)</code> must never be <code>0</code> and must be coprime to the table size so every slot can be visited.",
             ],
         },
-        {
-            label: "Step 5",
-            narration:
-                '<strong>Step 5 &mdash; Insert (Key: 22, Value: "Watermelon"):</strong> <code>22 % 5 = 2</code>. <strong>Collision at Index 2!</strong> <code>(22, "Watermelon")</code> becomes the new head of Index 2\'s chain.',
-            highlight: { index: 2, type: "insert" },
-            buckets: [
-                [
-                    { key: 10, value: "Grapes" },
-                    { key: 5, value: "Orange" },
-                ],
-                [],
-                [
-                    { key: 22, value: "Watermelon" },
-                    { key: 17, value: "Banana" },
-                    { key: 12, value: "Apple" },
-                ],
-                [],
-                [],
-            ],
-        },
-        {
-            label: "Step 6",
-            narration:
-                '<strong>Step 6 &mdash; Insert (Key: 15, Value: "Pineapple"):</strong> <code>15 % 5 = 0</code>. <strong>Collision at Index 0!</strong> <code>(15, "Pineapple")</code> becomes the head of Index 0\'s chain. All 6 entries are preserved without overwriting.',
-            highlight: { index: 0, type: "insert" },
-            buckets: [
-                [
-                    { key: 15, value: "Pineapple" },
-                    { key: 10, value: "Grapes" },
-                    { key: 5, value: "Orange" },
-                ],
-                [],
-                [
-                    { key: 22, value: "Watermelon" },
-                    { key: 17, value: "Banana" },
-                    { key: 12, value: "Apple" },
-                ],
-                [],
-                [],
-            ],
-        },
-    ];
+    };
 
-    const pillsContainer = document.getElementById("wt-step-pills");
-    const narrationEl = document.getElementById("wt-narration");
-    const boardEl = document.getElementById("wt-board");
-    const btnPrev = document.getElementById("wt-prev");
-    const btnNext = document.getElementById("wt-next");
-    const btnPlay = document.getElementById("wt-play");
+    let activeTech = "chaining";
+    let isPaused = false;
+    let autoTimers = [];
 
-    let currentStep = 0;
-    let playTimer = null;
+    // Live table states (so students can also insert/search after or during the demo)
+    let chainState = [[], [], [], [], []];
+    let openState = new Array(7).fill(null);
 
-    steps.forEach((_, idx) => {
-        const pill = document.createElement("button");
-        pill.className = "wt-pill";
-        pill.textContent = idx;
-        pill.title = `Go to Step ${idx}`;
-        pill.addEventListener("click", () => {
-            stopAutoPlay();
-            renderStep(idx);
-        });
-        pillsContainer.appendChild(pill);
-    });
+    function clearAutoTimers() {
+        autoTimers.forEach((t) => clearTimeout(t));
+        autoTimers = [];
+    }
 
-    function stopAutoPlay() {
-        if (playTimer) {
-            clearInterval(playTimer);
-            playTimer = null;
-            btnPlay.textContent = "Auto Play";
+    function updatePlayButtonUI() {
+        if (isPaused) {
+            simStatusPill.textContent = "PAUSED";
+            simStatusPill.classList.add("paused");
+            btnTogglePlay.textContent = "Resume";
+        } else {
+            simStatusPill.textContent = "AUTO-PLAYING";
+            simStatusPill.classList.remove("paused");
+            btnTogglePlay.textContent = "Pause";
         }
     }
 
-    function renderStep(idx) {
-        currentStep = idx;
-        const step = steps[idx];
-        narrationEl.innerHTML = step.narration;
-        renderChainedBoard(boardEl, step.buckets, step.highlight);
+    function renderGuide(tech) {
+        const doc = techniqueDocs[tech];
+        simStageTitle.textContent = doc.stageTitle;
 
-        btnPrev.disabled = idx === 0;
-        btnNext.disabled = idx === steps.length - 1;
+        const backwardHtml = doc.backwardNote
+            ? `
+        <div class="backward-callout">
+          <div class="backward-callout-title">${doc.backwardNote.title}</div>
+          <p>${doc.backwardNote.body}</p>
+        </div>
+      `
+            : "";
 
-        pillsContainer.querySelectorAll(".wt-pill").forEach((p, i) => {
-            p.classList.toggle("active", i === idx);
-        });
+        guidePanel.innerHTML = `
+      <div class="tech-how-header">
+        <h3>${doc.title}</h3>
+        <span class="formula-pill">${doc.formula}</span>
+      </div>
+      <p class="tech-explanation">${doc.explanation}</p>
+      <div class="pros-cons-grid">
+        <div class="pc-card pros-card">
+          <span class="pc-title">Pros (Advantages)</span>
+          <ul class="pc-list">
+            ${doc.pros.map((p) => `<li>${p}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="pc-card cons-card">
+          <span class="pc-title">Cons (Limitations)</span>
+          <ul class="pc-list">
+            ${doc.cons.map((c) => `<li>${c}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+      ${backwardHtml}
+    `;
     }
 
-    btnPrev.addEventListener("click", () => {
-        stopAutoPlay();
-        if (currentStep > 0) renderStep(currentStep - 1);
-    });
+    function renderOpenSlots(slots, meta = {}) {
+        simBoard.className = "oa-grid";
+        simBoard.innerHTML = "";
 
-    btnNext.addEventListener("click", () => {
-        stopAutoPlay();
-        if (currentStep < steps.length - 1) renderStep(currentStep + 1);
-    });
-
-    btnPlay.addEventListener("click", () => {
-        if (playTimer) {
-            stopAutoPlay();
-            return;
-        }
-        if (currentStep === steps.length - 1) renderStep(0);
-        btnPlay.textContent = "Pause";
-        playTimer = setInterval(() => {
-            if (currentStep < steps.length - 1) {
-                renderStep(currentStep + 1);
-            } else {
-                stopAutoPlay();
-            }
-        }, 2800);
-    });
-
-    renderStep(0);
-}
-
-/* --------------------------------------------------------------------------
-   ACT 4B: 3-METHOD COLLISION SANDBOX (SLOW STEP-BY-STEP PROBE ANIMATION)
-   -------------------------------------------------------------------------- */
-function initAct4Sandbox() {
-    const methodCards = document.querySelectorAll(".method-card");
-    const sizeSelect = document.getElementById("sb-size");
-    const keyInput = document.getElementById("sb-key");
-    const valInput = document.getElementById("sb-val");
-    const btnInsert = document.getElementById("sb-insert");
-    const btnSearch = document.getElementById("sb-search");
-    const btnLoadBook = document.getElementById("sb-load-book");
-    const btnClear = document.getElementById("sb-clear");
-    const banner = document.getElementById("sb-banner");
-    const board = document.getElementById("sb-board");
-
-    let method = "chaining"; // "chaining" | "linear" | "double"
-    let size = 5;
-    let chainTable = createEmptyChainTable(size);
-    let openTable = new Array(size).fill(null);
-    let probeTimers = [];
-
-    function clearProbeTimers() {
-        probeTimers.forEach((t) => clearTimeout(t));
-        probeTimers = [];
-    }
-
-    function createEmptyChainTable(n) {
-        return Array.from({ length: n }, () => []);
-    }
-
-    function resetTables() {
-        clearProbeTimers();
-        size = parseInt(sizeSelect.value, 10);
-        chainTable = createEmptyChainTable(size);
-        openTable = new Array(size).fill(null);
-        renderSandbox();
-    }
-
-    function h1(key) {
-        return ((key % size) + size) % size;
-    }
-
-    function h2(key) {
-        const modBase = size - 1;
-        let step = 1 + (((key % modBase) + modBase) % modBase);
-        while (gcd(step, size) !== 1) {
-            step = (step % modBase) + 1;
-        }
-        return step;
-    }
-
-    function gcd(a, b) {
-        return b === 0 ? a : gcd(b, a % b);
-    }
-
-    function renderSandbox(probeMeta = {}) {
-        if (method === "chaining") {
-            board.className = "ht-blueprint";
-            renderChainedBoard(board, chainTable, probeMeta);
-            return;
-        }
-
-        board.className = "oa-grid";
-        board.innerHTML = "";
-
-        openTable.forEach((slot, idx) => {
+        slots.forEach((slot, idx) => {
             const card = document.createElement("div");
             card.className = "oa-slot";
 
-            const probeOrder = probeMeta.probed ? probeMeta.probed.indexOf(idx) : -1;
-            if (probeMeta.placedIndex === idx) {
+            const probeOrder = meta.probed ? meta.probed.indexOf(idx) : -1;
+            if (meta.placedIndex === idx) {
                 card.classList.add("slot-placed");
             } else if (probeOrder !== -1) {
                 card.classList.add("slot-probed");
             }
 
-            const badgeHtml = probeOrder !== -1 ? `<span class="oa-probe-badge">Probe #${probeOrder + 1}</span>` : "";
+            const badgeHtml = probeOrder !== -1 ? `<span class="oa-probe-badge">Check #${probeOrder + 1}</span>` : "";
 
             card.innerHTML = `
         <div class="oa-slot-header">
@@ -929,193 +798,335 @@ function initAct4Sandbox() {
           ${slot ? `<span>(${slot.key}, "${escapeHtml(slot.value)}")</span>` : `<span class="oa-empty">Empty</span>`}
         </div>
       `;
-            board.appendChild(card);
+            simBoard.appendChild(card);
         });
     }
 
-    function animateProbePath(probedIndices, onFinish) {
-        clearProbeTimers();
-        probedIndices.forEach((_, stepIdx) => {
-            const t = setTimeout(() => {
-                const partial = probedIndices.slice(0, stepIdx + 1);
-                const isLast = stepIdx === probedIndices.length - 1;
-                if (!isLast) {
-                    banner.innerHTML = `Probing Index <strong>[ ${probedIndices[stepIdx]} ]</strong>... Occupied! Checking next slot...`;
-                    renderSandbox({ probed: partial });
+    /* Build Timeline Frames for Auto-Play */
+    function buildAutoFrames(tech) {
+        if (tech === "chaining") {
+            // Section 4.4 textbook dataset
+            const items = [
+                { key: 12, val: "Apple" },
+                { key: 5, val: "Orange" },
+                { key: 17, val: "Banana" },
+                { key: 10, val: "Grapes" },
+                { key: 22, val: "Watermelon" },
+                { key: 15, val: "Pineapple" },
+            ];
+            const frames = [];
+            let working = [[], [], [], [], []];
+
+            frames.push({
+                delay: 0,
+                narration:
+                    "<strong>Step 0 (Start):</strong> Empty 5-slot table using <code>hash(key) = key % 5</code> and <strong>Forward Chaining</strong>.",
+                buckets: working.map((c) => [...c]),
+                highlight: {},
+            });
+
+            items.forEach((item, i) => {
+                const idx = item.key % 5;
+                const collided = working[idx].length > 0;
+                working[idx] = [{ key: item.key, value: item.val }, ...working[idx]];
+                frames.push({
+                    delay: (i + 1) * 2300,
+                    narration: collided
+                        ? `<strong>Step ${i + 1} &mdash; Insert (${item.key}, "${item.val}"):</strong> <code>${item.key} % 5 = ${idx}</code>. <strong>Collision at Index ${idx}!</strong> Prepended to the <strong>HEAD</strong> of Index ${idx}'s list in O(1) time.`
+                        : `<strong>Step ${i + 1} &mdash; Insert (${item.key}, "${item.val}"):</strong> <code>${item.key} % 5 = ${idx}</code>. Index ${idx} is empty, so it is placed directly at the head.`,
+                    buckets: working.map((c) => [...c]),
+                    highlight: { index: idx, type: "insert" },
+                });
+            });
+            return frames;
+        }
+
+        // For Linear Probing & Double Hashing: 7-slot array where 10, 17, 24, 31 ALL hash to Index 3!
+        const demoKeys = [
+            { key: 10, val: "Node A" },
+            { key: 17, val: "Node B" },
+            { key: 24, val: "Node C" },
+            { key: 31, val: "Node D" },
+        ];
+        const size = 7;
+        const frames = [];
+        let working = new Array(size).fill(null);
+        let clock = 0;
+
+        frames.push({
+            delay: clock,
+            slots: [...working],
+            meta: {},
+            gauge: {
+                h1: "h1(key) = key % 7",
+                h2: tech === "linear" ? "Step Rule: +1 slot each check" : "h2(key) = 5 - (key % 5)",
+                calc: "Waiting for first key...",
+            },
+            narration:
+                "<strong>Initial Empty Array (Size 7):</strong> Watch what happens when four keys (<code>10, 17, 24, 31</code>) all compute <code>key % 7 = 3</code>.",
+        });
+
+        demoKeys.forEach((item, itemIdx) => {
+            const start = item.key % size;
+            const stride = tech === "linear" ? 1 : 5 - (item.key % 5);
+            const probed = [];
+
+            for (let step = 0; step < size; step++) {
+                const idx = (start + step * stride) % size;
+                probed.push(idx);
+                const isFree = working[idx] === null;
+
+                clock += 1650;
+                if (!isFree) {
+                    frames.push({
+                        delay: clock,
+                        slots: [...working],
+                        meta: { probed: [...probed] },
+                        gauge: {
+                            h1: `h1(${item.key}) = ${item.key} % 7 = ${start}`,
+                            h2: tech === "linear" ? "Step Rule: +1 slot" : `h2(${item.key}) = 5 - (${item.key} % 5) = ${stride}`,
+                            calc:
+                                tech === "linear"
+                                    ? `(${start} + ${step} * 1) % 7 = ${idx} (OCCUPIED)`
+                                    : `(${start} + ${step} * ${stride}) % 7 = ${idx} (OCCUPIED)`,
+                        },
+                        narration: `<strong>Inserting (${item.key}, "${item.val}") &mdash; Check #${
+                            step + 1
+                        }:</strong> Index <strong>[ ${idx} ]</strong> is occupied by <code>(${
+                            working[idx].key
+                        }, "${working[idx].value}")</code>. ${
+                            tech === "linear"
+                                ? "Stepping +1 to the next slot..."
+                                : `Jumping forward by h2(${item.key}) = +${stride} slots...`
+                        }`,
+                    });
                 } else {
-                    onFinish(partial);
+                    working[idx] = { key: item.key, value: item.val };
+                    frames.push({
+                        delay: clock,
+                        slots: [...working],
+                        meta: { probed: [...probed], placedIndex: idx },
+                        gauge: {
+                            h1: `h1(${item.key}) = ${item.key} % 7 = ${start}`,
+                            h2: tech === "linear" ? "Step Rule: +1 slot" : `h2(${item.key}) = 5 - (${item.key} % 5) = ${stride}`,
+                            calc:
+                                step === 0
+                                    ? `Index ${idx} is EMPTY -> Placed immediately!`
+                                    : tech === "linear"
+                                      ? `(${start} + ${step} * 1) % 7 = ${idx} (EMPTY -> PLACED)`
+                                      : `(${start} + ${step} * ${stride}) % 7 = ${idx} (EMPTY -> PLACED)`,
+                        },
+                        narration:
+                            step === 0
+                                ? `<strong>Key ${itemIdx + 1}: (${item.key}, "${item.val}"):</strong> <code>${item.key} % 7 = ${idx}</code>. Slot <strong>[ ${idx} ]</strong> is empty, so it lands directly.`
+                                : tech === "linear"
+                                  ? `<strong>Placed at Index [ ${idx} ]:</strong> Found an open slot after ${
+                                        step + 1
+                                    } checks. Notice how Indices <code>[${probed.join(", ")}]</code> are forming a contiguous cluster.`
+                                  : `<strong>Placed at Index [ ${idx} ]:</strong> Using custom jump stride <code>+${stride}</code>, key <code>${item.key}</code> leaped cleanly to Index <strong>[ ${idx} ]</strong> without piling onto adjacent slots.`,
+                    });
+                    break;
                 }
-            }, stepIdx * 520);
-            probeTimers.push(t);
+            }
+        });
+
+        return frames;
+    }
+
+    function startAutoSimulation(tech) {
+        clearAutoTimers();
+        activeTech = tech;
+        isPaused = false;
+        updatePlayButtonUI();
+        renderGuide(tech);
+
+        const frames = buildAutoFrames(tech);
+
+        if (tech === "chaining") {
+            simFormulaGauge.hidden = true;
+            simBoard.className = "ht-blueprint";
+        } else {
+            simFormulaGauge.hidden = false;
+        }
+
+        frames.forEach((frame, idx) => {
+            const t = setTimeout(() => {
+                simNarration.innerHTML = frame.narration;
+                if (tech === "chaining") {
+                    chainState = frame.buckets.map((c) => [...c]);
+                    renderChainedBoard(simBoard, chainState, frame.highlight);
+                } else {
+                    openState = [...frame.slots];
+                    simFormulaGauge.innerHTML = `
+            <div class="gauge-cell">
+              <span class="gauge-label">Home Slot (Hash 1)</span>
+              <div class="gauge-val">${frame.gauge.h1}</div>
+            </div>
+            <div class="gauge-cell gauge-jump">
+              <span class="gauge-label">${tech === "linear" ? "Probe Step" : "Jump Stride (Hash 2)"}</span>
+              <div class="gauge-val">${frame.gauge.h2}</div>
+            </div>
+            <div class="gauge-cell">
+              <span class="gauge-label">Current Probe Calculation</span>
+              <div class="gauge-val">${frame.gauge.calc}</div>
+            </div>
+          `;
+                    renderOpenSlots(openState, frame.meta);
+                }
+
+                if (idx === frames.length - 1) {
+                    simStatusPill.textContent = "DEMO COMPLETE";
+                    simStatusPill.classList.add("paused");
+                    btnTogglePlay.textContent = "Replay";
+                    isPaused = true;
+                }
+            }, frame.delay);
+            autoTimers.push(t);
         });
     }
 
-    function insertItem(rawKey, rawVal, instant = false) {
-        const key = parseInt(rawKey, 10);
+    /* Tab Switching */
+    techTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+            techTabs.forEach((t) => {
+                t.classList.remove("active");
+                t.setAttribute("aria-selected", "false");
+            });
+            tab.classList.add("active");
+            tab.setAttribute("aria-selected", "true");
+            startAutoSimulation(tab.dataset.tech);
+        });
+    });
+
+    btnTogglePlay.addEventListener("click", () => {
+        if (isPaused) {
+            startAutoSimulation(activeTech);
+        } else {
+            clearAutoTimers();
+            isPaused = true;
+            updatePlayButtonUI();
+        }
+    });
+
+    btnReplay.addEventListener("click", () => {
+        startAutoSimulation(activeTech);
+    });
+
+    /* Manual Custom Key Insert / Search inside Act 4 */
+    btnCustomInsert.addEventListener("click", () => {
+        clearAutoTimers();
+        isPaused = true;
+        updatePlayButtonUI();
+
+        const key = parseInt(customKeyInput.value, 10);
         if (Number.isNaN(key)) {
-            banner.innerHTML = "Please enter a valid integer key.";
+            simNarration.innerHTML = "Please enter a valid integer key.";
             return;
         }
-        const value = rawVal.trim() || "Item";
-        const startIdx = h1(key);
+        const val = customValInput.value.trim() || "Custom";
 
-        if (method === "chaining") {
-            const chain = chainTable[startIdx];
-            const existing = chain.find((e) => e.key === key);
-            if (existing) {
-                existing.value = value;
-                banner.innerHTML = `Updated key <code>${key}</code> at Index <strong>${startIdx}</strong>.`;
-                renderSandbox({ index: startIdx, type: "found", foundKey: key });
+        if (activeTech === "chaining") {
+            const idx = ((key % 5) + 5) % 5;
+            const collided = chainState[idx].length > 0;
+            chainState[idx].unshift({ key, value: val });
+            simBoard.className = "ht-blueprint";
+            renderChainedBoard(simBoard, chainState, { index: idx, type: "insert" });
+            simNarration.innerHTML = collided
+                ? `<strong>Custom Insert (${key}, "${escapeHtml(
+                      val,
+                  )}"):</strong> <code>${key} % 5 = ${idx}</code> collided. Prepended to the <strong>HEAD</strong> of Index ${idx}.`
+                : `<strong>Custom Insert (${key}, "${escapeHtml(
+                      val,
+                  )}"):</strong> <code>${key} % 5 = ${idx}</code> placed in empty Index ${idx}.`;
+            return;
+        }
+
+        const size = 7;
+        const start = ((key % size) + size) % size;
+        const stride = activeTech === "linear" ? 1 : 5 - (((key % 5) + 5) % 5);
+        const probed = [];
+
+        for (let step = 0; step < size; step++) {
+            const idx = (start + step * stride) % size;
+            probed.push(idx);
+            if (openState[idx] === null || openState[idx].key === key) {
+                openState[idx] = { key, value: val };
+                simFormulaGauge.innerHTML = `
+          <div class="gauge-cell">
+            <span class="gauge-label">Home Slot (Hash 1)</span>
+            <div class="gauge-val">h1(${key}) = ${key} % 7 = ${start}</div>
+          </div>
+          <div class="gauge-cell gauge-jump">
+            <span class="gauge-label">${activeTech === "linear" ? "Probe Step" : "Jump Stride (Hash 2)"}</span>
+            <div class="gauge-val">${activeTech === "linear" ? "+1 slot" : `h2(${key}) = 5 - (${key} % 5) = ${stride}`}</div>
+          </div>
+          <div class="gauge-cell">
+            <span class="gauge-label">Probe Path</span>
+            <div class="gauge-val">[${probed.join(" -> ")}]</div>
+          </div>
+        `;
+                renderOpenSlots(openState, { probed, placedIndex: idx });
+                simNarration.innerHTML = `<strong>Custom Insert (${key}, "${escapeHtml(
+                    val,
+                )}"):</strong> Probed <code>[${probed.join(" -> ")}]</code> and placed at <strong>Index [ ${idx} ]</strong>.`;
                 return;
             }
-            const collided = chain.length > 0;
-            chain.unshift({ key, value });
-            banner.innerHTML = collided
-                ? `<strong>Forward Chaining:</strong> <code>${key} % ${size} = ${startIdx}</code> collided. Prepended <code>(${key}, "${escapeHtml(
-                      value,
-                  )}")</code> to head of Index ${startIdx}.`
-                : `<strong>Inserted:</strong> <code>${key} % ${size} = ${startIdx}</code> placed into empty slot Index ${startIdx}.`;
-            renderSandbox({ index: startIdx, type: "insert" });
-            return;
         }
+        simNarration.innerHTML =
+            "<strong>Table Full:</strong> All 7 slots are currently occupied. Click <strong>Replay Demo</strong> to reset.";
+    });
 
-        // Open Addressing: Linear Probing OR Double Hashing
-        const stride = method === "linear" ? 1 : h2(key);
-        const probed = [];
-        let targetIdx = -1;
+    btnCustomSearch.addEventListener("click", () => {
+        clearAutoTimers();
+        isPaused = true;
+        updatePlayButtonUI();
 
-        for (let step = 0; step < size; step++) {
-            const idx = (startIdx + step * stride) % size;
-            probed.push(idx);
-            if (openTable[idx] === null || openTable[idx].key === key) {
-                targetIdx = idx;
-                break;
-            }
-        }
-
-        const finalizeInsert = () => {
-            if (targetIdx !== -1) {
-                openTable[targetIdx] = { key, value };
-                if (probed.length === 1) {
-                    banner.innerHTML = `<strong>Direct Hit:</strong> Dial 1 computed <code>${key} % ${size} = ${startIdx}</code>. Slot ${startIdx} was empty.`;
-                } else if (method === "linear") {
-                    banner.innerHTML = `<strong>Linear Probing:</strong> Index <code>${startIdx}</code> was full. Stepped <code>+1</code> slot at a time along path <code>[${probed.join(
-                        " -> ",
-                    )}]</code> and landed at <strong>Index ${targetIdx}</strong>.`;
-                } else {
-                    banner.innerHTML = `<strong>Double Hashing (Two-Dial Leap):</strong> Dial 1 hit collision at <code>${startIdx}</code>. Dial 2 calculated custom jump stride <code>h2(${key}) = ${stride}</code>, leaping along <code>[${probed.join(
-                        " -> ",
-                    )}]</code> to land at <strong>Index ${targetIdx}</strong>.`;
-                }
-                renderSandbox({ probed, placedIndex: targetIdx });
-            } else {
-                banner.innerHTML = `<strong>Table Full:</strong> Probed all ${size} slots <code>[${probed.join(
-                    " -> ",
-                )}]</code> without finding an open slot.`;
-                renderSandbox({ probed });
-            }
-        };
-
-        if (instant) {
-            finalizeInsert();
-        } else {
-            animateProbePath(probed, finalizeInsert);
-        }
-    }
-
-    function searchItem(rawKey) {
-        const key = parseInt(rawKey, 10);
+        const key = parseInt(customKeyInput.value, 10);
         if (Number.isNaN(key)) return;
-        const startIdx = h1(key);
 
-        if (method === "chaining") {
-            const chain = chainTable[startIdx];
-            const pos = chain.findIndex((e) => e.key === key);
+        if (activeTech === "chaining") {
+            const idx = ((key % 5) + 5) % 5;
+            const pos = chainState[idx].findIndex((e) => e.key === key);
+            simBoard.className = "ht-blueprint";
             if (pos !== -1) {
-                banner.innerHTML = `<strong>Found:</strong> Jumped to Index <code>${startIdx}</code> and traversed ${
+                renderChainedBoard(simBoard, chainState, { index: idx, type: "found", foundKey: key });
+                simNarration.innerHTML = `<strong>Found:</strong> Jumped to Index <code>${idx}</code> and checked ${
                     pos + 1
-                } node(s) to find <code>(${key}, "${escapeHtml(chain[pos].value)}")</code>.`;
-                renderSandbox({ index: startIdx, type: "found", foundKey: key });
+                } node(s) to find <code>(${key}, "${escapeHtml(chainState[idx][pos].value)}")</code>.`;
             } else {
-                banner.innerHTML = `<strong>Not Found:</strong> Key <code>${key}</code> is not at Index <code>${startIdx}</code>.`;
-                renderSandbox({ index: startIdx, type: "insert" });
+                renderChainedBoard(simBoard, chainState, { index: idx, type: "insert" });
+                simNarration.innerHTML = `<strong>Not Found:</strong> Key <code>${key}</code> is not in Index <code>${idx}</code>.`;
             }
             return;
         }
 
-        const stride = method === "linear" ? 1 : h2(key);
+        const size = 7;
+        const start = ((key % size) + size) % size;
+        const stride = activeTech === "linear" ? 1 : 5 - (((key % 5) + 5) % 5);
         const probed = [];
-        let foundIdx = -1;
 
         for (let step = 0; step < size; step++) {
-            const idx = (startIdx + step * stride) % size;
+            const idx = (start + step * stride) % size;
             probed.push(idx);
-            const slot = openTable[idx];
-            if (slot === null) break;
+            const slot = openState[idx];
+            if (slot === null) {
+                renderOpenSlots(openState, { probed });
+                simNarration.innerHTML = `<strong>Not Found:</strong> Hit empty slot Index <code>[ ${idx} ]</code> after ${probed.length} check(s).`;
+                return;
+            }
             if (slot.key === key) {
-                foundIdx = idx;
-                break;
+                renderOpenSlots(openState, { probed, placedIndex: idx });
+                simNarration.innerHTML = `<strong>Found in ${probed.length} check(s):</strong> Path <code>[${probed.join(
+                    " -> ",
+                )}]</code> matched <code>(${key}, "${escapeHtml(slot.value)}")</code> at <strong>Index [ ${idx} ]</strong>.`;
+                return;
             }
         }
-
-        animateProbePath(probed, () => {
-            if (foundIdx !== -1) {
-                banner.innerHTML = `<strong>Found in ${probed.length} probe(s):</strong> Path <code>[${probed.join(
-                    " -> ",
-                )}]</code> located <code>(${key}, "${escapeHtml(
-                    openTable[foundIdx].value,
-                )}")</code> at <strong>Index ${foundIdx}</strong>.`;
-                renderSandbox({ probed, placedIndex: foundIdx });
-            } else {
-                banner.innerHTML = `<strong>Not Found:</strong> Stopped after ${probed.length} probe(s) along <code>[${probed.join(
-                    " -> ",
-                )}]</code>.`;
-                renderSandbox({ probed });
-            }
-        });
-    }
-
-    methodCards.forEach((card) => {
-        card.addEventListener("click", () => {
-            methodCards.forEach((c) => c.classList.remove("active"));
-            card.classList.add("active");
-            method = card.dataset.method;
-            resetTables();
-            banner.innerHTML =
-                method === "double"
-                    ? "<strong>Double Hashing Active:</strong> Dial 1 computes <code>key % size</code>; if occupied, Dial 2 computes a custom jump stride so colliding keys leap across different paths."
-                    : `Switched to <strong>${card.querySelector("strong").textContent}</strong>. Insert keys or click <strong>Load Book Fruits</strong>.`;
-        });
+        simNarration.innerHTML = `<strong>Not Found:</strong> Checked all 7 slots.`;
     });
 
-    sizeSelect.addEventListener("change", resetTables);
-
-    btnInsert.addEventListener("click", () => insertItem(keyInput.value, valInput.value, false));
-    btnSearch.addEventListener("click", () => searchItem(keyInput.value));
-
-    btnLoadBook.addEventListener("click", () => {
-        resetTables();
-        const bookItems = [
-            { key: 12, val: "Apple" },
-            { key: 5, val: "Orange" },
-            { key: 17, val: "Banana" },
-            { key: 10, val: "Grapes" },
-            { key: 22, val: "Watermelon" },
-        ];
-        bookItems.forEach((it) => insertItem(it.key, it.val, true));
-        banner.innerHTML = `Loaded 5 book fruit pairs using <strong>${
-            method === "chaining" ? "Forward Chaining" : method === "linear" ? "Linear Probing" : "Double Hashing"
-        }</strong>. Now insert <code>15</code> ("Pineapple") to watch the collision step by step.`;
-        keyInput.value = "15";
-        valInput.value = "Pineapple";
-    });
-
-    btnClear.addEventListener("click", () => {
-        resetTables();
-        banner.innerHTML = "Table cleared.";
-    });
-
-    renderSandbox();
+    // Start Act 4 auto-play immediately for Forward Chaining
+    startAutoSimulation("chaining");
 }
 
 /* --------------------------------------------------------------------------

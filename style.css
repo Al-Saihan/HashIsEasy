@@ -217,7 +217,7 @@ code {
 
 .act-header {
     margin-bottom: 20px;
-    max-width: 780px;
+    max-width: 820px;
 }
 
 .act-number {
@@ -601,7 +601,6 @@ code {
     color: #3730a3;
 }
 
-/* Controls Below the Book */
 .book-controls-below {
     margin-top: 20px;
     padding-top: 18px;
@@ -1074,50 +1073,191 @@ code {
 }
 
 /* ==========================================================================
-   ACT 4: COLLISION LAB & WALKTHROUGH
+   ACT 4: EXPLAIN -> PROS/CONS -> AUTO-PLAYING COLLISION VISUALIZATION
    ========================================================================== */
 
-.lab-tabs {
-    display: flex;
-    gap: 8px;
-    border-bottom: 1px solid var(--border-ink);
-    padding-bottom: 14px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
+.technique-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+    margin-bottom: 22px;
 }
 
-.lab-tab {
+.tech-tab {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
     font-family: var(--font-sans);
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     font-weight: 700;
-    padding: 9px 16px;
+    padding: 12px 15px;
     border-radius: var(--radius-md);
-    border: 1px solid var(--border-ink);
+    border: 2px solid var(--border-ink);
     background: var(--bg-subtle);
     color: var(--text-muted);
     cursor: pointer;
     transition: all 0.25s ease;
 }
 
-.lab-tab:hover {
+.tech-tab:hover {
+    border-color: var(--border-strong);
     color: var(--text-main);
 }
 
-.lab-tab.active {
+.tech-tab.active {
+    background: var(--indigo-soft);
+    border-color: var(--indigo);
+    color: var(--text-main);
+}
+
+.tab-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--indigo);
+    flex-shrink: 0;
+}
+
+.tech-tab.active .tab-num {
     background: var(--indigo-solid);
     color: #fff;
-    border-color: var(--indigo-solid);
 }
 
-.lab-panel {
-    display: none;
+/* Step 1: Explanation & Pros/Cons Guide */
+.tech-guide-panel {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-ink);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    margin-bottom: 22px;
 }
 
-.lab-panel.active {
+.tech-how-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.tech-how-header h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--text-main);
+}
+
+.formula-pill {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: var(--bg-canvas);
+    color: var(--amber);
+    border: 1px solid var(--amber-border);
+    padding: 4px 11px;
+    border-radius: 999px;
+}
+
+.tech-explanation {
+    margin: 0 0 16px;
+    color: #cbd5e1;
+    font-size: 0.96rem;
+}
+
+.pros-cons-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.pc-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-ink);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+}
+
+.pc-card.pros-card {
+    border-left: 4px solid var(--emerald);
+}
+
+.pc-card.cons-card {
+    border-left: 4px solid var(--coral);
+}
+
+.pc-title {
     display: block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
 }
 
-.walkthrough-bar {
+.pros-card .pc-title {
+    color: var(--emerald);
+}
+
+.cons-card .pc-title {
+    color: var(--coral);
+}
+
+.pc-list {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pc-list strong {
+    color: var(--text-main);
+}
+
+/* Backward Chaining Callout inside Forward Chaining Tab */
+.backward-callout {
+    margin-top: 14px;
+    background: var(--coral-soft);
+    border: 1px solid var(--coral-border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+}
+
+.backward-callout-title {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--coral);
+    margin-bottom: 6px;
+}
+
+.backward-callout p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #fecdd3;
+}
+
+/* Step 2: Auto-Playing Simulation Stage */
+.sim-stage-box {
+    background: #10151e;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 20px;
+}
+
+.sim-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1126,114 +1266,89 @@ code {
     margin-bottom: 14px;
 }
 
-.wt-nav {
+.sim-title-group {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
 }
 
-.wt-step-pills {
-    display: flex;
-    gap: 5px;
+.sim-title-group h3 {
+    margin: 0;
+    font-size: 1.05rem;
 }
 
-.wt-pill {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-elevated);
+.auto-badge {
     font-family: var(--font-mono);
-    font-size: 0.82rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    border: 1px solid var(--emerald-border);
+}
+
+.auto-badge.paused {
+    background: var(--amber-soft);
+    color: var(--amber);
+    border-color: var(--amber-border);
+}
+
+.sim-playback-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.formula-gauge {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.gauge-cell {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-ink);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+}
+
+.gauge-label {
+    display: block;
+    font-size: 0.72rem;
     font-weight: 700;
-    cursor: pointer;
+    text-transform: uppercase;
     color: var(--text-muted);
-    transition: all 0.3s ease;
+    margin-bottom: 3px;
 }
 
-.wt-pill.active {
-    background: var(--indigo-solid);
-    color: #fff;
-    border-color: var(--indigo-solid);
+.gauge-val {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--indigo);
 }
 
-.wt-formula-tag {
-    font-size: 0.85rem;
-    color: var(--text-muted);
+.gauge-cell.gauge-jump .gauge-val {
+    color: var(--amber);
 }
 
-.wt-narration {
+.sim-narration {
     background: var(--amber-soft);
     border: 1px solid var(--amber-border);
     color: #fde68a;
     padding: 12px 16px;
     border-radius: var(--radius-md);
     margin-bottom: 16px;
-    font-size: 0.94rem;
-}
-
-/* Sandbox Controls & Probing Grid */
-.method-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-.method-card {
-    text-align: left;
-    padding: 12px 14px;
-    border-radius: var(--radius-md);
-    border: 2px solid var(--border-ink);
-    background: var(--bg-subtle);
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    transition: all 0.25s ease;
-}
-
-.method-card strong {
-    font-size: 0.94rem;
-    color: var(--text-main);
-}
-
-.method-card span {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-
-.method-card.active {
-    background: var(--indigo-soft);
-    border-color: var(--indigo);
-}
-
-.method-card.active strong {
-    color: var(--indigo);
-}
-
-.sandbox-action-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-}
-
-.probe-banner {
-    background: var(--bg-subtle);
-    border: 1px solid var(--border-ink);
-    padding: 11px 16px;
-    border-radius: var(--radius-md);
-    font-size: 0.9rem;
-    margin-bottom: 16px;
+    font-size: 0.93rem;
 }
 
 /* Open Addressing Grid (Linear Probing & Double Hashing) */
 .oa-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
     gap: 12px;
 }
 
@@ -1293,6 +1408,24 @@ code {
     color: var(--text-light);
     font-weight: 500;
     font-style: italic;
+}
+
+.sim-custom-bar {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-ink);
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.custom-bar-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    align-self: center;
+    margin-right: 4px;
 }
 
 /* ==========================================================================
@@ -1428,7 +1561,8 @@ code {
     .book-spine {
         height: 10px;
     }
-    .code-analogy {
+    .code-analogy,
+    .pros-cons-grid {
         grid-template-columns: 1fr;
     }
     .pipe-arrow {
